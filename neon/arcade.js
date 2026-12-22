@@ -59,11 +59,21 @@ function createArcade(ctx, read) {
   };
   sound(); $('snd').addEventListener('click',sound);
   const pop=el=>{if(!a.calm && el.animate)el.animate([{transform:'scale(1)'},{transform:'scale(1.22)',offset:.28},{transform:'scale(1)'}],{duration:320})};
+  // Motion feel: every speed effect reads one shared signal (the same smoothed value that stretches the shader stars),
+  // so they rise and fall together. No state writes, no Math.random. ?motionFx=off disables all; ?motionFx=streaks,near,smear,ship keeps only those.
+  const motion=(()=>{let q='';try{q=new URLSearchParams(location.search).get('motionFx')||''}catch(e){}
+    const only=q&&q!=='off'?q.split(','):null;return k=>q!=='off'&&(!only||only.includes(k))})();
+  const hash=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+  let s1=0, s2=0, kickAt=-10, surgeAt=-10;
   let a=read(), prev={}, zone=0, zoneStart=-10, oldTint='', tint='', accent='', rewardAt=-10, shaveAt=-10, healAt=-10, hitAt=-10, impact=[0,0];
   function sync(){
     a=read();
     const {mode,state,score,tick,starN,lives,ot,level,period,flightT}=a;
     const active=state==='play'||state==='ready'||state==='crash'||state==='ease';
+    if(state==='play' && prev.state==='play' && !mode && level>prev.level)surgeAt=tick;
+    if(a.flame>prev.flame+.05)kickAt=tick;
+    s1=a.calm?0:Math.min(1,Math.max(0,(a.warp||0)/1.1)+(state==='play'?.45*Math.max(0,1-(tick-surgeAt)/.9):0));
+    s2=s1*s1;
     if(state!==prev.state){
       document.body.dataset.phase=state;
       if(state==='title'){
@@ -112,7 +122,7 @@ function createArcade(ctx, read) {
         rewardAt=tick;pop(lives>prev.lives?$('lv'):$('meter'));
       }
     }
-    prev={state,mode,score,starN:active?starN:prev.starN,lives:active?lives:prev.lives,active,palI:a.palI,toastT:a.toastT};
+    prev={state,mode,score,starN:active?starN:prev.starN,lives:active?lives:prev.lives,active,palI:a.palI,toastT:a.toastT,flame:a.flame,level};
   }
   // Build one small transparent planet texture per sector on demand. Keep only the current one.
   let globe, globeIndex=-1;
@@ -194,13 +204,34 @@ function createArcade(ctx, read) {
       ctx.globalAlpha=.25+s.z;
       ctx.fillRect(s.x*u,s.y*u,r*(slowT&&!calm?10:1.25),r);
     }
+    if(s2>.02 && motion('streaks'))lines(28,0,.9,1.5,4+30*s2,.2,.2+.55*s1,0);
     ctx.restore();return true;
+  }
+  // Speed lines sharing the game's scroll: far ones behind the rocks, a few soft near ones along the top and bottom edges.
+  function lines(n,seed,par0,parK,len,thick,alpha,edge){
+    const {W,H,u}=a,span=W/u+len*3+20;
+    for(let i=0;i<n;i++){
+      const h=hash(seed+i*3.7),par=par0+parK*hash(seed+i*1.3+5),l=len*(.5+h);
+      const x=(span-((a.scroll*par+hash(seed+i*7.1+2)*span)%span)-l*1.5-10)*u;
+      const y=(edge?(i%2?100-h*edge:h*edge):hash(seed+i*2.9+1)*100)*u;
+      const g=ctx.createLinearGradient(x,0,x+l*u,0),c=i%3?'#ffffff':accent||'#59efff';
+      g.addColorStop(0,c);g.addColorStop(1,c+'00');
+      ctx.globalAlpha=alpha*(.45+.55*hash(seed+i*5.3+9));
+      ctx.fillStyle=g;ctx.fillRect(x,y,l*u,Math.max(1,thick*u*(.6+.8*h)));
+    }
+    ctx.globalAlpha=1;
   }
   function ship(length){
     if(!jet.naturalWidth)return false;
+    const on=!a.calm && motion('ship'),k=on?Math.max(0,1-(a.tick-kickAt)/.2):0,f=on?s2:0;
+    ctx.scale(1+.09*k*k+.04*f,1-.07*k*k-.02*f); // thrust kick and a slight stretch at speed
+    if(f>.1){
+      for(const j of [2,1]){ctx.globalAlpha=.2*s1/j;ctx.drawImage(jet,-3.85-j*1.15*f,-2.12,8.11,4.24)}
+      ctx.globalAlpha=1;
+    }
     if(length){
       for(const y of [-.38,.38]){
-        const l=a.calm?2.6:length;
+        const l=a.calm?2.6:length*(1+.8*f+.5*k);
         const grad=ctx.createLinearGradient(-2.9,0,-3.2-l,0);
         grad.addColorStop(0,'#ffffff');grad.addColorStop(.23,'#46ffff');grad.addColorStop(.62,'#2f91ff');grad.addColorStop(1,'#8130ff00');
         ctx.fillStyle=grad;
@@ -220,6 +251,13 @@ function createArcade(ctx, read) {
     if(!k.cr || a.palI)return false; // retain the original prism colours
     if(x<-r*1.2||x>a.W+1.2*r||y<-1.2*r||y>a.H+r*1.2)return true;
     const outer=[],inner=[],n=k.pts.length,tau=Math.PI*2;
+    if(s2>.06 && !a.mode && motion('smear')){ // faint tail on the side the rock came from
+      const l=r*(1.1+1.9*s2),g=ctx.createLinearGradient(x,0,x+l,0),c=accent||'#8375d6';
+      g.addColorStop(0,c+'40');g.addColorStop(.4,c+'1c');g.addColorStop(1,c+'00');
+      ctx.globalAlpha=Math.min(1,s1*1.3);ctx.fillStyle=g;
+      ctx.beginPath();ctx.moveTo(x,y-r*.7);ctx.lineTo(x+l,y-r*.22);ctx.lineTo(x+l,y+r*.22);ctx.lineTo(x,y+r*.7);ctx.fill();
+      ctx.globalAlpha=1;
+    }
     ctx.save();ctx.translate(x,y);ctx.scale(r,r);ctx.rotate(k.rot);
     const angle=-2.28-k.rot,center=[.17*Math.cos(angle),.17*Math.sin(angle)];
     for(let i=0;i<n;i++){
@@ -248,6 +286,7 @@ function createArcade(ctx, read) {
   }
   function field(){
     const {u,tick,shieldT,calm,W,H}=a;
+    if(s2>.05 && !a.mode && motion('near'))lines(7,40,2.3,1.2,10+36*s2,.34,.07+.17*s1,24);
     if(calm && !shieldT)return;
     const [x,y]=a.pos();
     ctx.save();ctx.translate(x*u,y*u);ctx.scale(u,u);
