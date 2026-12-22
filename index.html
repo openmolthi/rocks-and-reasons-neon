@@ -124,6 +124,7 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 <div id="hud"><div id="best"></div><div id="sc"></div><button id="snd" aria-label="Sound on or off">SND</button><div id="quip" aria-live="polite"></div></div>
 
 <div id="bar"><div id="meta"><span id="lv"></span><span id="st"></span></div><button id="uBomb" data-k="bomb" aria-label="Use bomb">Bomb<b>0</b></button><button id="uShield" data-k="shield" aria-label="Use shield">Shield<b>0</b></button><button id="uSlow" data-k="slow" aria-label="Use slow-mo">Slow<b>0</b></button></div>
+<div id="pad" role="group" aria-label="Lane hop controls"><button data-d="u" aria-label="Hop up"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><button data-d="l" aria-label="Slide left"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-d="r" aria-label="Slide right"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button data-d="d" aria-label="Step back"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></div>
 
 <div class="ov on" id="title"><div class="card">
 <h1>Rocks <b>&amp;</b> Reasons</h1>
@@ -679,6 +680,8 @@ function useItem(k){if(state!=='play'||!items[k])return;items[k]--;quip(k,true);
  else{slowT=6;tone(600,.4,'sine',.1,200);toast('Slow-mo for 6 seconds')}
  hud()}
 for(const b of document.querySelectorAll('#bar button'))b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();au();useItem(b.dataset.k)});
+// Lane Hop arrow pad: the same moves as the arrow keys, so nobody has to aim a tap beside the ship.
+for(const b of document.querySelectorAll('#pad button'))b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();au();if(mode!=='hop')return;const d=b.dataset.d,h=d==='l'?-1:d==='r'?1:0,v=d==='u'?-1:d==='d'?1:0;if(state==='ready')tap(M.hx,M.y);else if(state==='play')modeTap(M.hx+h*20,M.y+v*20)});
 function show(id){for(const o of['title','quiz','over'])$(o).classList.toggle('on',o===id)}
 function flap(){ship.vy=-55;flame=.16;SFX.flap()}
 function tap(x,y){au();if(!fit())return;if(state==='play')mode?modeTap(x,y):flap();else if(state==='ready'){state='play';rampT=0;if(!mode)flap()}}
@@ -1216,7 +1219,7 @@ function chaosOut(why){chaosEnd=why;const was=mode?MODES[mode][0]:'Chaos round';
  if(state==='ready')readyMsg=msg+' Tap to fly';else toast(msg)}
 MODES.blast[1]='Tap where you want to shoot. Big rocks split in two. One hit ends the round.';
 MODES.brick[1]='Slide your finger to move. Keep the orb bouncing: lose it and the round is over.';
-MODES.hop[1]='Tap above your ship to hop up, below to step back, beside it to slide. Top = 3 points. One hit ends the round.';
+MODES.hop[1]='Use the arrow pad to hop up, step back or slide. Tapping around your ship works too. Top = 3 points. One hit ends the round.';
 MODES.blade[1]='Tap toward a mite to slash it. Your drone helps a little. One bite ends the round.';
 for(const r of document.querySelectorAll('#title .rule')){const n=r.querySelector('i').textContent,s=r.querySelector('span');
  if(n==='4')s.innerHTML='Up to level '+QUIZ_UNTIL_LEVEL+', every 5 points bring a bonus question. Right answers earn a star (3 make a life), a bomb, a shield or slow-mo. From level '+(QUIZ_UNTIL_LEVEL+1)+' on, questions come only when you crash.';

@@ -74,6 +74,7 @@ function createArcade(ctx, read) {
     if(a.flame>prev.flame+.05)kickAt=tick;
     s1=a.calm?0:Math.min(1,Math.max(0,(a.warp||0)/1.1)+(state==='play'?.45*Math.max(0,1-(tick-surgeAt)/.9):0));
     s2=s1*s1;
+    if(mode!==prev.mode)document.body.dataset.mode=mode||'';
     if(state!==prev.state){
       document.body.dataset.phase=state;
       if(state==='title'){
