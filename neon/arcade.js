@@ -13,7 +13,7 @@ function createArcade(ctx, read) {
     ['Black hole','#ada0ff','#391290'], ['Event horizon','#ff577b','#ba0032']
   ];
   const chaos = {blast:['Rock blaster','#ffbb49'],brick:['Brick belt','#87adff'],
-    hop:['Lane hop','#59fab5'],blade:['Blade guard','#ff69b5']};
+    hop:['Lane hop','#59fab5'],blade:['Blade guard','#ff69b5'],retro:['Arcade trilogy','#ffd65e']};
   const icon = path => '<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
   const glyph = {
     bomb:'M12 5a8 8 0 1 0 5 3l-1-1 2-2-3-3-3 3ZM7 12q0-2 3-3M19 2l1-1m1 5h2',

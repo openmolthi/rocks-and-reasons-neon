@@ -1189,7 +1189,9 @@ const BOMB=(()=>{
   // Lane Hop: shattered rocks come back in from the edge of their lane a few seconds later, so the lanes do not stay empty
   else if(mode==='hop'){for(const l of M.lanes)for(const r of l.rocks)if(r.bw!==w.id&&r.x>-8&&r.x<Wu+8&&inside(r.x,l.y)){shatter(r.x,l.y,r.r,r,o);r.bw=w.id;l.q=(l.q||0)+1;const off=l.q*R(13,21);r.x=l.dir>0?-12-off:Wu+12+off}}
   else if(mode==='brick'){const n=M.bricks.length;M.bricks=M.bricks.filter(b=>{const cx=b.x+b.w/2,cy=b.y+b.h/2;if(!inside(cx,cy))return true;shatter(cx,cy,b.w*.55,null,o,BRICK[b.row]);return false});
-   if(M.bricks.length<n){score+=n-M.bricks.length;SFX.point();hud()}}}
+   if(M.bricks.length<n){score+=n-M.bricks.length;SFX.point();hud()}}
+  else if(mode==='retro'){const n=M.bricks.length+M.inv.length;M.bricks=M.bricks.filter(b=>{const cx=b.x+b.w/2,cy=b.y+b.h/2;if(!inside(cx,cy))return true;shatter(cx,cy,b.w*.55,null,o,RC[b.row]);return false});
+   M.inv=M.inv.filter(i=>{const x=M.ix+i.c*M.gx,y=M.iy+i.r*6;if(!inside(x,y))return true;shatter(x,y,2.4,null,o,RC[i.r]);return false});const k=n-M.bricks.length-M.inv.length;if(k){score+=k;SFX.point();hud()}}}
  function step(dt){
   const drag=Math.pow(.3,dt);for(const s of shards){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vx*=drag;s.vy*=drag;s.rot+=s.spin*dt;s.l-=dt}
   shards=shards.filter(s=>s.l>0);
@@ -1215,15 +1217,88 @@ const BOMB=(()=>{
 // question; the points earned in the round stay. `chaosEnd` is read by the event log.
 let chaosEnd='time up';
 function chaosOut(why){chaosEnd=why;const was=mode?MODES[mode][0]:'Chaos round';endChaos();chaosEnd='time up';
- const msg=was+' over: '+(why==='orb lost'?'orb lost':'you got hit')+'.';
+ const msg=was+' over: '+(why==='orb lost'?'orb lost':why==='point lost'?'pong point lost':why==='invaded'?'the invaders landed':'you got hit')+'.';
  if(state==='ready')readyMsg=msg+' Tap to fly';else toast(msg)}
 MODES.blast[1]='Tap where you want to shoot. Big rocks split in two. One hit ends the round.';
 MODES.brick[1]='Slide your finger to move. Keep the orb bouncing: lose it and the round is over.';
 MODES.hop[1]='Use the arrow pad to hop up, step back or slide. Tapping around your ship works too. Top = 3 points. One hit ends the round.';
 MODES.blade[1]='Tap toward a mite to slash it. Your drone helps a little. One bite ends the round.';
+// ==== TRILOGY BEGIN ==== Special level at 50 points, once per run: a small breakout, then one point of pong, then
+// invaders, each morphing into the next. It rides on the chaos-round machinery but has no clock: one miss ends it.
+Object.defineProperty(MODES,'retro',{value:['Arcade Trilogy','Break the bricks, win one point of pong, then clear the invaders. Slide your finger to move. No clock: one miss ends the round.'],enumerable:false,writable:true});
+const RETRO_AT=50,RMORPH=1.5,RC=['#ff508c','#b480ff','#24dee9'];
+let retroDone=false;
+const INV=[['00100000100','00010001000','00111111100','01101110110','11111111111','10111111101','10100000101','00011011000'],['00100000100','10010001001','10111111101','11101110111','11111111111','01111111110','00100000100','01000000010']];
+function retroInit(){const aw=Math.min(Wu,64),bw=Math.min(7,(aw-6)/6),gx=Math.min(7.4,(aw-18)/6);
+ M={t:0,ph:'brick',pt:0,ax0:(Wu-aw)/2,ax1:(Wu+aw)/2,px:Wu/2,pw:Math.min(10.5,aw*.24),orb:{x:Wu/2,y:84.4,vx:0,vy:0,on:false},wait:.6,bw,bx:Wu/2-bw*3,gx,iw:Math.min(4.4,gx-.7),bricks:[],cells:[],inv:[],shots:[],bombs:[],opp:null,ix:0,iy:0,idir:1,cool:0,drop:0};
+ for(let r=0;r<3;r++)for(let c=0;c<6;c++)M.bricks.push({x:M.bx+c*bw,y:24+r*4.4,w:bw-.8,h:3.6,row:r});ptrX=null}
+// 18 cells carry the shape from one game to the next: brick wall -> opponent paddle -> invader formation
+function retroMorph(to){const pw=M.pw,ox=M.opp?M.opp.x:Wu/2;M.ph=to;M.pt=0;M.orb.on=false;M.cells=[];
+ for(let r=0;r<3;r++)for(let c=0;c<6;c++){const b=[M.bx+c*M.bw,24+r*4.4,M.bw-.8,3.6],p=[ox-pw/2+c*pw/6,15.3+r*.47,pw/6+.06,.5],v=[Wu/2+(c-2.5)*M.gx-M.iw/2,22+r*6,M.iw,3.2];M.cells.push({a:to==='m1'?b:p,b:to==='m1'?[Wu/2-pw/2+c*pw/6,p[1],p[2],p[3]]:v,row:r})}
+ SFX.right()}
+function retroWin(){addScore(10);burst(M.px,60,30,'#ffd166');SFX.right();chaosEnd='cleared';endChaos();chaosEnd='time up';const m='Arcade Trilogy cleared! +10.';if(state==='ready')readyMsg=m+' Tap to fly';else toast(m)}
+function retroUpdate(dt){M.t+=dt;M.pt+=dt;modeT=MDUR;const f=slowF(),o=M.orb,pw=M.pw;
+ if(ptrX!=null)M.px+=(ptrX-M.px)*Math.min(1,dt*18);M.px=Math.max(M.ax0+pw/2,Math.min(M.ax1-pw/2,M.px));
+ if(M.ph==='m1'||M.ph==='m2'){o.x=M.px;o.y=84.4;if(M.pt>=RMORPH){
+   if(M.ph==='m1'){M.ph='pong';M.opp={x:Wu/2};M.wait=.5}
+   else{M.ph='inv';M.inv=[];for(let r=0;r<3;r++)for(let c=0;c<6;c++)M.inv.push({r,c});M.ix=Wu/2-2.5*M.gx;M.iy=23.6;M.idir=1;M.cool=.4;M.drop=1.5}
+   M.pt=0;M.cells=[]}return}
+ if(M.ph==='inv')return retroInv(dt,f);
+ if(!o.on){o.x=M.px;o.y=84.4;M.wait-=dt;if(M.wait<=0)launch();return}
+ const pong=M.ph==='pong',q=M.opp;
+ if(pong){const d=(o.vy<0?o.x:Wu/2)-q.x,st=24*f*dt;q.x+=Math.abs(d)<=st?d:Math.sign(d)*st;q.x=Math.max(M.ax0+pw/2,Math.min(M.ax1-pw/2,q.x))}
+ for(let k=0;k<3;k++){o.x+=o.vx*f*dt/3;o.y+=o.vy*f*dt/3;
+  if(o.x<M.ax0+1.6){o.x=M.ax0+1.6;o.vx=Math.abs(o.vx)}if(o.x>M.ax1-1.6){o.x=M.ax1-1.6;o.vx=-Math.abs(o.vx)}
+  if(!pong&&o.y<14){o.y=14;o.vy=Math.abs(o.vy)}
+  if(o.vy>0&&o.y>84.4&&o.y<89&&Math.abs(o.x-M.px)<pw/2+1.6){const off=Math.max(-1,Math.min(1,(o.x-M.px)/(pw/2))),a=-1.57+off*1.05,v=Math.min(78,Math.hypot(o.vx,o.vy)*1.03);o.vx=Math.cos(a)*v;o.vy=Math.sin(a)*v;o.y=84.4;tone(330,.06,'triangle',.07)}
+  if(pong&&o.vy<0&&o.y<18.3&&o.y>14.5&&Math.abs(o.x-q.x)<pw/2+1.6){const off=Math.max(-1,Math.min(1,(o.x-q.x)/(pw/2))),a=1.57-off*.9,v=Math.min(80,Math.hypot(o.vx,o.vy)*1.04);o.vx=Math.cos(a)*v;o.vy=Math.sin(a)*v;o.y=18.3;tone(250,.06,'triangle',.07)}
+  if(!pong)for(let i=0;i<M.bricks.length;i++){const b=M.bricks[i],nx=Math.max(b.x,Math.min(o.x,b.x+b.w)),ny=Math.max(b.y,Math.min(o.y,b.y+b.h));if((o.x-nx)**2+(o.y-ny)**2<2.56){M.bricks.splice(i,1);burst(o.x,o.y,6,RC[b.row]);addScore(1);if(nx===o.x)o.vy=-o.vy;else o.vx=-o.vx;break}}}
+ if(!pong&&!M.bricks.length)return retroMorph('m1');
+ if(pong&&o.y<9){addScore(5);burst(o.x,10,18,'#ffd166');return retroMorph('m2')}
+ if(o.y>102){tone(160,.25,'square',.06,80);return chaosOut(pong?'point lost':'orb lost')}}
+function retroInv(dt,f){const g=M.gx,n=M.inv.length;if(!n)return retroWin();
+ M.cool-=dt;if(M.cool<=0){M.cool=.36;M.shots.push({x:M.px,y:87});tone(900,.05,'square',.03,400)}
+ let lo=9,hi=-1,low=0;for(const i of M.inv){lo=Math.min(lo,i.c);hi=Math.max(hi,i.c);low=Math.max(low,i.r)}
+ M.ix+=M.idir*(4+(18-n)*.5)*f*dt;
+ if(M.idir>0&&M.ix+hi*g+M.iw/2>M.ax1-1.5){M.idir=-1;M.iy+=2.2}else if(M.idir<0&&M.ix+lo*g-M.iw/2<M.ax0+1.5){M.idir=1;M.iy+=2.2}
+ for(const s of M.shots){s.y-=78*dt;for(const i of M.inv){if(!i.dead&&Math.abs(s.x-(M.ix+i.c*g))<M.iw/2+.3&&Math.abs(s.y-(M.iy+i.r*6))<2){i.dead=s.dead=true;burst(s.x,s.y,7,RC[i.r]);addScore(1);break}}}
+ M.shots=M.shots.filter(s=>!s.dead&&s.y>8);M.inv=M.inv.filter(i=>!i.dead);
+ M.drop-=dt*f;if(M.drop<=0&&M.inv.length){const cs=[...new Set(M.inv.map(i=>i.c))],c=cs[Math.floor(Math.random()*cs.length)],r=Math.max(...M.inv.filter(i=>i.c===c).map(i=>i.r));M.bombs.push({x:M.ix+c*g,y:M.iy+r*6+2});M.drop=R(1,1.7);tone(180,.08,'square',.03,120)}
+ for(const b of M.bombs){b.y+=26*f*dt;if(Math.abs(b.x-M.px)<2.6&&Math.abs(b.y-90.5)<2.6){b.dead=true;if(vuln())return crash();burst(b.x,b.y,5,'#3fd0c0')}}
+ M.bombs=M.bombs.filter(b=>!b.dead&&b.y<104);
+ if(M.inv.length&&M.iy+low*6+1.6>=85)return chaosOut('invaded')}
+function retroDraw(){const vis=shipVis(),ph=M.ph,k=Math.min(1,M.pt/RMORPH),e=k*k*(3-2*k),o=M.orb;
+ if(M.ax0>1){X.fillStyle='rgba(140,170,255,.22)';X.fillRect(M.ax0*u-2,12*u,2,82*u);X.fillRect(M.ax1*u,12*u,2,82*u)}
+ X.textAlign='center';X.font='800 '+Math.round(Math.min(W*.13,u*9))+'px '+MONO;X.fillStyle='rgba(232,244,241,'+(ph[0]==='m'?.1+.5*Math.sin(k*3.14):.1)+')';
+ X.fillText({brick:'BREAKOUT',m1:'PONG',pong:'PONG',m2:'INVADERS',inv:'INVADERS'}[ph],W/2,57*u,W*.92);
+ for(const b of M.bricks){X.fillStyle=RC[b.row];X.fillRect(b.x*u,b.y*u,b.w*u,b.h*u);X.fillStyle='rgba(0,0,0,.22)';X.fillRect(b.x*u,(b.y+b.h*.7)*u,b.w*u,b.h*.3*u)}
+ if(ph==='pong'){X.fillStyle='rgba(232,244,241,.2)';for(let x=M.ax0+1;x<M.ax1-1;x+=4)X.fillRect(x*u,50.6*u,2*u,.5*u);X.fillStyle='#ff69b5';X.fillRect((M.opp.x-M.pw/2)*u,15.3*u,M.pw*u,1.4*u)}
+ for(const c of M.cells){const L=i=>(c.a[i]+(c.b[i]-c.a[i])*e)*u;X.globalAlpha=ph==='m1'?Math.min(1,k*4):1;X.fillStyle=ph==='m1'&&k>.75?'#ff69b5':RC[c.row];X.fillRect(L(0),L(1),L(2),L(3))}X.globalAlpha=1;
+ if(ph==='inv'){const fr=INV[Math.floor(M.t*2)%2],pw=M.iw/11,phh=.4;
+  for(const i of M.inv){X.fillStyle=RC[i.r];const x0=M.ix+i.c*M.gx-M.iw/2,y0=M.iy+i.r*6-1.6;for(let y=0;y<8;y++)for(let x=0;x<11;x++)if(fr[y][x]==='1')X.fillRect((x0+x*pw)*u,(y0+y*phh)*u,pw*u+.6,phh*u+.6)}
+  X.fillStyle='#ffd166';for(const s of M.shots)X.fillRect((s.x-.25)*u,(s.y-1.4)*u,.5*u,2.8*u);
+  X.fillStyle='#ff6b9d';for(const b of M.bombs){X.fillRect((b.x-.3)*u,(b.y-1.3)*u,.6*u,1.3*u);X.fillRect((b.x+(Math.floor(M.t*10)%2?-.6:0))*u,b.y*u,.6*u,1.3*u)}}
+ else if(ph!=='m2'||k<.6){X.globalAlpha=ph==='m2'?1-k/.6:1;X.fillStyle='rgba(255,209,102,.25)';X.beginPath();X.arc(o.x*u,o.y*u,u*3,0,6.28);X.fill();X.fillStyle='#ffd166';X.beginPath();X.arc(o.x*u,o.y*u,u*1.6,0,6.28);X.fill();X.globalAlpha=1}
+ const w=M.pw*(ph==='m2'?1-e:ph==='inv'?0:1);if(w>.2){X.fillStyle='#3fd0c0';X.fillRect((M.px-w/2)*u,86*u,w*u,u*1.4)}
+ if(vis)drawShip(M.px*u,91.5*u,-1.57)}
+{const s0=startChaos,u0=updateMode,d0=drawMode,h0=drawModeHud,t0=modeTap,p0=shipPos,r0=startRun,up0=update;
+ startChaos=function(){if(!retroDone&&score>=RETRO_AT){retroDone=true;modeOrder.push('retro');const r=s0();retroInit();return r}return s0()};
+ updateMode=function(dt){return mode==='retro'?retroUpdate(dt):u0(dt)};
+ drawMode=function(){return mode==='retro'?retroDraw():d0()};
+ drawModeHud=function(){if(mode==='retro'&&state==='play')return;return h0()};
+ modeTap=function(x,y){if(mode!=='retro')return t0(x,y);if(x!=null)ptrX=x;if(!M.orb.on&&(M.ph==='brick'||M.ph==='pong'))launch()};
+ shipPos=function(){return mode==='retro'?[M.px,91]:p0()};
+ startRun=function(){retroDone=false;return r0.apply(null,arguments)};
+ update=function(dt){if(!retroDone&&state==='play'&&!mode&&score>=RETRO_AT&&nextChaos>score)nextChaos=score;return up0(dt)}}
+C.addEventListener('pointermove',e=>{if(mode==='retro'&&u)ptrX=e.clientX/u});
+addEventListener('keydown',e=>{if(mode!=='retro'||state!=='play')return;const k=e.key.toLowerCase(),h=k==='arrowleft'||k==='a'?-1:k==='arrowright'||k==='d'?1:0;if(h){e.preventDefault();ptrX=Math.max(M.ax0,Math.min(M.ax1,(ptrX==null?M.px:ptrX)+h*5))}});
+RR_DEBUG.retro=()=>mode==='retro'?{ph:M.ph,bricks:M.bricks.length,inv:M.inv.length,px:M.px,ox:M.orb.x,oy:M.orb.y,on:M.orb.on,bombs:M.bombs.map(b=>[b.x,b.y]),ix:M.ix,gx:M.gx,cols:[...new Set(M.inv.map(i=>i.c))]}:null;
+RR_DEBUG.retroAim=x=>{ptrX=x};
+RR_DEBUG.retroSkip=()=>{if(mode!=='retro')return;if(M.ph==='brick')M.bricks=[];else if(M.ph==='pong'&&M.orb.on){M.orb.y=9.5;M.orb.vy=-40}else if(M.ph==='inv')M.inv=[]};
+// ==== TRILOGY END ====
 for(const r of document.querySelectorAll('#title .rule')){const n=r.querySelector('i').textContent,s=r.querySelector('span');
  if(n==='4')s.innerHTML='Up to level '+QUIZ_UNTIL_LEVEL+', every 5 points bring a bonus question. Right answers earn a star (3 make a life), a bomb, a shield or slow-mo. From level '+(QUIZ_UNTIL_LEVEL+1)+' on, questions come only when you crash.';
- if(n==='5')s.innerHTML='Now and then a chaos mode takes over for up to 18 seconds: shoot rocks, break bricks, hop lanes or slash mites. It is a bonus round: one hit, or one lost orb, ends it and costs you nothing else.'}
+ if(n==='5')s.innerHTML='Now and then a chaos mode takes over for up to 18 seconds: shoot rocks, break bricks, hop lanes or slash mites. It is a bonus round: one hit, or one lost orb, ends it and costs you nothing else. At 50 points a special level waits: breakout, pong and invaders in a row, with no clock.'}
 
 // --- Player name: optional, typed on the title card, kept on this device, written into the event log and the
 // name of the exported file. Nothing is sent anywhere.
