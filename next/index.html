@@ -1639,19 +1639,24 @@ const PLUS=(()=>{
 // ==== PLUS END ====
 // ==== TRAIL BEGIN ==== Chaos round "Trail Racer": light-trail duel on a grid. Every ship leaves a solid trail; running
 // into any trail or the arena wall is a crash. Tap the left half of the screen to turn left, the right half to turn right
-// (relative to the ship's heading). Source: src/trail.js. Own random generator; never calls Math.random, so the
+// (relative to the ship's heading). Boost: hold the BOOST button, keep a turn tap held, or hold W or the arrow key
+// that points the way the ship is flying; it is bounded by an energy meter and eases in and out. Movement is always one
+// grid cell per step, however fast, so a boosted ship cannot skip over a trail or the wall. Source: src/trail.js. Own random generator; never calls Math.random, so the
 // rotation and random sequence of the other chaos rounds stay as they were. It comes up as the 2nd chaos round of a
 // run and every 5th after that; ?chaos=trail makes it the first one.
-Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a trail. Tap the left side to turn left, the right side to turn right. Do not touch a trail or the wall. A rival that crashes is worth 5 points.'],enumerable:false,writable:true});
+Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a trail. Tap left or right to turn. Hold BOOST to speed up for a moment. Touch a trail or the wall and the round ends. A rival that crashes: +5.'],enumerable:false,writable:true});
 {let sd=((Date.now()^0x51ed270b)>>>0)||7;const rnd=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};
  const DX=[0,1,0,-1],DY=[-1,0,1,0],COL=['#59efff','#ff6188','#ffd65e'];
- let rounds=0,force=false,auto=false,due=false,tapSide=0,tapT=0;try{force=new URLSearchParams(location.search).get('chaos')==='trail'}catch(e){}
+ let rounds=0,force=false,auto=false,due=false,tapSide=0,tapT=0,btn=false,held=false,heldAt=0,forced=false;const keys={};
+ const HOLD=280,bbtn=document.createElement('button');bbtn.id='tboost';bbtn.setAttribute('aria-label','Hold to boost');bbtn.innerHTML='<i></i><span>BOOST</span>';document.body.appendChild(bbtn);
+ const wants=()=>btn||forced||Object.values(keys).some(Boolean)||(held&&performance.now()-heldAt>HOLD);try{force=new URLSearchParams(location.search).get('chaos')==='trail'}catch(e){}
  const free=(x,y)=>x>=0&&y>=0&&x<M.cols&&y<M.rows&&!M.grid[y*M.cols+x];
  const run=(x,y,d,max)=>{let n=0;while(n<max&&free(x+DX[d]*(n+1),y+DY[d]*(n+1)))n++;return n};
  function craft(id,x,y,d){const c={id,x,y,px:x,py:y,d,path:[[x,y]],q:[]};M.grid[y*M.cols+x]=id;return c}
  function init(){const top=Math.ceil($('hud').getBoundingClientRect().bottom)+2,barTop=$('bar').getBoundingClientRect().top||H-70,bot=Math.floor(Math.min(H-8,barTop-8));
-  const aw=W-16,ah=Math.max(120,bot-top),c=Math.max(9,Math.min(16,Math.sqrt(aw*ah)/36)),cols=Math.floor(aw/c),rows=Math.floor(ah/c);
-  M={t:0,W,H,c,cols,rows,ax:(W-cols*c)/2,ay:top+(ah-rows*c)/2,grid:new Uint8Array(cols*rows),acc:0,pts:0,spawn:7,riv:[],dead:false};
+  const aw=W-16,bs=H<560?44:50,wideA=aw>(bot-top)*1.6,ah=Math.max(120,bot-top-(wideA?0:bs+8)),c=Math.max(9,Math.min(16,Math.sqrt(aw*ah)/36)),cols=Math.floor(aw/c),rows=Math.floor(ah/c);
+  const bb=$('bar').querySelector('button').getBoundingClientRect();bbtn.style.top=(wideA?bb.top+(bb.height-bs)/2:bot-bs)+'px';bbtn.style.height=bs+'px';btn=held=forced=false;for(const k in keys)delete keys[k];
+  M={t:0,W,H,c,cols,rows,ax:(W-cols*c)/2,ay:top+(ah-rows*c)/2,grid:new Uint8Array(cols*rows),acc:0,pts:0,spawn:7,riv:[],dead:false,b:0,e:1,lock:false,steps:0};
   const wide=cols>rows;M.p=wide?craft(1,3,rows>>1,1):craft(1,cols>>1,rows-4,0);
   M.riv.push(wide?craft(2,cols-4,Math.max(2,Math.floor(rows/3)),3):craft(2,Math.max(2,Math.floor(cols/3)),3,2))}
  function spawn(){const id=M.riv.some(r=>r.id===2)?3:2;for(let k=0;k<14;k++){const side=Math.floor(rnd()*4),x=side===1?M.cols-2:side===3?1:2+Math.floor(rnd()*(M.cols-4)),y=side===0?1:side===2?M.rows-2:2+Math.floor(rnd()*(M.rows-4)),d=(side+2)%4;
@@ -1671,12 +1676,18 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
    // shielded: slide along a wall, pass through trails
    if(nx<0||ny<0||nx>=M.cols||ny>=M.rows){const l=(c.d+3)%4,r=(c.d+1)%4;c.d=run(c.x,c.y,l,9)>=run(c.x,c.y,r,9)?l:r;nx=c.x+DX[c.d];ny=c.y+DY[c.d];if(nx<0||ny<0||nx>=M.cols||ny>=M.rows){c.px=c.x;c.py=c.y;return true}}}
   if(c.d!==d0)c.path.push([c.x,c.y]);c.px=c.x;c.py=c.y;c.x=nx;c.y=ny;if(!M.grid[ny*M.cols+nx])M.grid[ny*M.cols+nx]=c.id;return true}
- function tUpdate(dt){if(M.W!==W||M.H!==H){init();state='ready';readyMsg='Tap to start';return}
+ function tUpdate(dt){if(M.W!==W||M.H!==H){init();state='ready';readyMsg='';return}
   M.t+=dt;if(tapT>0)tapT-=dt;const f=slowF();M.pts+=dt*f;if(M.pts>=3){M.pts-=3;addScore(1)}
   M.spawn-=dt;if(M.spawn<=0&&M.riv.length<2){spawn();M.spawn=M.riv.length<2?1:4}
-  M.acc+=(9+Math.min(3,M.t*.17))*f*dt;
-  while(M.acc>=1){M.acc-=1;
+  // boost: eases in fast and out slower; the meter drains in about 2 s and refills in about 5; once empty it must refill a quarter
+  const want=wants()&&!M.lock&&M.e>0;if(want&&M.b<.05)tone(300,.25,'sawtooth',.05,900);M.b+=((want?1:0)-M.b)*Math.min(1,dt*(want?10:4));
+  if(want){M.e=Math.max(0,M.e-dt*.5);if(M.e<=0)M.lock=true}else{M.e=Math.min(1,M.e+dt*.2);if(M.lock&&M.e>=.25)M.lock=false}
+  bbtn.style.setProperty('--e',M.e.toFixed(3));bbtn.classList.toggle('on',M.b>.3);bbtn.classList.toggle('empty',M.lock);
+  M.acc+=(9+Math.min(3,M.t*.17))*(1+.65*M.b)*f*dt;
+  while(M.acc>=1){M.acc-=1;M.steps++;
    if(!move(M.p,true)){M.acc=1;M.dead=true;return crash()}
+   }
+  M.racc=(M.racc||0)+(9+Math.min(3,M.t*.17))*f*dt;while(M.racc>=1){M.racc-=1;
    for(const r of M.riv.slice())if(!move(r,false)){const[x,y]=px(r,1);burst(x/u,y/u,16,COL[r.id-1]);wipe(r.id);M.riv=M.riv.filter(o=>o!==r);addScore(5);toast('Rival down +5');tone(240,.3,'sawtooth',.07,60);M.spawn=Math.min(M.spawn>0?M.spawn:9,2.5)}}}
  function trail(c,k,col){const[hx,hy]=px(c,k),P2=c.path.map(([x,y])=>[M.ax+(x+.5)*M.c,M.ay+(y+.5)*M.c]);X.lineJoin='round';X.lineCap='round';
   for(const[w,a]of[[M.c*.95,.2],[M.c*.42,1]]){X.globalAlpha=a;X.strokeStyle=col;X.lineWidth=w;X.beginPath();X.moveTo(P2[0][0],P2[0][1]);for(let i=1;i<P2.length;i++)X.lineTo(P2[i][0],P2[i][1]);X.lineTo(hx,hy);X.stroke()}
@@ -1684,7 +1695,7 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
  function dart(x,y,d,col){const s=M.c*1.15;X.save();X.translate(x,y);X.rotate(d*Math.PI/2);X.fillStyle=col;X.strokeStyle='#ffffff';X.lineWidth=Math.max(1,s*.08);
   X.beginPath();X.moveTo(0,-s);X.lineTo(s*.34,-s*.1);X.lineTo(s*.85,s*.55);X.lineTo(s*.3,s*.38);X.lineTo(0,s*.62);X.lineTo(-s*.3,s*.38);X.lineTo(-s*.85,s*.55);X.lineTo(-s*.34,-s*.1);X.closePath();X.fill();X.stroke();
   X.fillStyle='#0a0d2e';X.beginPath();X.ellipse(0,-s*.28,s*.13,s*.26,0,0,6.283);X.fill();X.restore()}
- function tDraw(){if(!M.grid)return;const w=M.cols*M.c,h=M.rows*M.c,k=state==='play'?Math.min(1,M.acc):1,play=state==='play';
+ function tDraw(){if(!M.grid)return;const w=M.cols*M.c,h=M.rows*M.c,k=state==='play'?Math.min(1,M.acc):1,kr=state==='play'?Math.min(1,M.racc||0):1,play=state==='play';
   X.fillStyle='rgba(6,10,40,.5)';X.fillRect(M.ax,M.ay,w,h);
   X.strokeStyle='rgba(120,160,255,.09)';X.lineWidth=1;X.beginPath();for(let i=4;i<M.cols;i+=4){X.moveTo(M.ax+i*M.c,M.ay);X.lineTo(M.ax+i*M.c,M.ay+h)}for(let j=4;j<M.rows;j+=4){X.moveTo(M.ax,M.ay+j*M.c);X.lineTo(M.ax+w,M.ay+j*M.c)}X.stroke();
   if(tapT>0&&!FX.calm){X.fillStyle='rgba(89,239,255,'+(.1*tapT/.18)+')';X.fillRect(tapSide<0?M.ax:M.ax+w/2,M.ay,w/2,h)}
@@ -1692,20 +1703,21 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
   // the round clock is the top edge of the arena, so no text sits on the playfield
   if(play){X.fillStyle='#ffd65e';X.fillRect(M.ax,M.ay-3,w*Math.max(0,modeT/MDUR),4)}
   if(play&&M.t<4){X.globalAlpha=.5*Math.min(1,4-M.t);X.fillStyle='#e8ecff';X.font='700 '+Math.round(Math.max(11,M.c))+'px '+MONO;X.textBaseline='bottom';X.textAlign='left';X.fillText('◀ TURN LEFT',M.ax+8,M.ay+h-6);X.textAlign='right';X.fillText('TURN RIGHT ▶',M.ax+w-8,M.ay+h-6);X.textBaseline='alphabetic';X.globalAlpha=1}
-  for(const r of M.riv){const[x,y]=trail(r,k,COL[r.id-1]);dart(x,y,r.d,COL[r.id-1])}
-  const[x,y]=trail(M.p,k,COL[0]);if(shipVis()){const s=M.c*2.6/(7.6*u);X.save();X.translate(x,y);X.scale(s,s);drawShip(0,0,(M.p.d-1)*Math.PI/2);X.restore()}}
+  for(const r of M.riv){const[x,y]=trail(r,kr,COL[r.id-1]);dart(x,y,r.d,COL[r.id-1])}
+  const[x,y]=trail(M.p,k,COL[0]);if(M.b>.1&&!FX.calm){const g=X.createRadialGradient(x,y,0,x,y,M.c*2.4);g.addColorStop(0,'rgba(255,255,255,'+(.75*M.b)+')');g.addColorStop(.4,'rgba(89,239,255,'+(.4*M.b)+')');g.addColorStop(1,'rgba(89,239,255,0)');X.fillStyle=g;X.beginPath();X.arc(x,y,M.c*2.4,0,6.283);X.fill()}if(shipVis()){const s=M.c*2.6/(7.6*u);X.save();X.translate(x,y);X.scale(s,s);drawShip(0,0,(M.p.d-1)*Math.PI/2);X.restore()}}
  const turn=t=>{if(mode!=='trail'||state!=='play')return;if(M.p.q.length<2)M.p.q.push(t);tapSide=t;tapT=.18;tone(t<0?520:660,.05,'triangle',.06)};
  {const s0=startChaos,u0=updateMode,d0=drawMode,h0=drawModeHud,t0=modeTap,p0=shipPos,r0=startRun,i0=useItem;
   startChaos=function(){rounds++;const retro=!retroDone&&score>=RETRO_AT;if(rounds%5===2)due=true;if(!retro&&(force||due)){force=due=false;modeOrder.push('trail')}
-   const r=s0();if(mode==='trail')init();return r};
+   const r=s0();if(mode==='trail'){init();readyMsg=''}return r};
   updateMode=function(dt){return mode==='trail'?tUpdate(dt):u0(dt)};
   drawMode=function(){return mode==='trail'?tDraw():d0()};
   drawModeHud=function(){if(mode!=='trail')return h0();if(state!=='ready'||!M.grid)return;
    // own start text: the sweeping banner is the title, the instructions sit clear of it (no stacked text on the field)
    const wide=M.cols>M.rows,f=Math.round(Math.max(12,Math.min(16,u*2.1))),low=wide&&H<560,maxW=Math.min(M.cols*M.c-24,wide?900:560);X.textAlign='center';X.fillStyle='#e8ecff';X.font='600 '+f+'px '+MONO;
    const lines=[''];for(const w of MODES.trail[1].split(' ')){const t=(lines[lines.length-1]+' '+w).trim();if(X.measureText(t).width>maxW)lines.push(w);else lines[lines.length-1]=t}
-   let y=low?M.ay+f*3.2:wide?M.ay+f+10:H*.47;if(low||(FX.calm&&!wide)){X.fillStyle='#ffd65e';X.font='800 '+Math.round(f*1.7)+'px '+MONO;X.fillText(MODES.trail[0],W/2,y-f*1.6);X.fillStyle='#e8ecff';X.font='600 '+f+'px '+MONO}
-   lines.forEach((l,i)=>X.fillText(l,W/2,y+i*f*1.35))};
+   let y=low?M.ay+f*3.2:wide?M.ay+f+10:H*.37+Math.max(96,Math.min(W*.09,76)+58);if(low||(FX.calm&&!wide)){X.fillStyle='#ffd65e';X.font='800 '+Math.round(f*1.7)+'px '+MONO;X.fillText(MODES.trail[0],W/2,y-f*1.6);X.fillStyle='#e8ecff';X.font='600 '+f+'px '+MONO}
+   X.fillStyle='rgba(5,6,31,.72)';X.fillRect(W/2-maxW/2-10,y-f-6,maxW+20,(lines.length+1.9)*f*1.35+10);X.fillStyle='#e8ecff';lines.forEach((l,i)=>X.fillText(l,W/2,y+i*f*1.35));
+   X.font='700 '+Math.round(f*1.25)+'px '+MONO;X.globalAlpha=FX.calm?1:.85+.15*Math.sin(tick*5);X.fillText('Tap to start',W/2,y+(lines.length+.6)*f*1.35);X.globalAlpha=1};
   modeTap=function(x,y){if(mode!=='trail')return t0(x,y);if(x!=null)turn(x<Wu/2?-1:1)};
   shipPos=function(){if(mode!=='trail'||!M.p)return p0();const[x,y]=px(M.p,state==='play'?Math.min(1,M.acc):1);return[x/u,y/u]};
   startRun=function(){rounds=0;due=false;return r0.apply(null,arguments)};
@@ -1714,9 +1726,12 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
  // keys: arrows steer by compass direction, A and D turn left and right
  addEventListener('keydown',e=>{if(mode!=='trail'||state!=='play'||(e.target&&e.target.tagName==='INPUT'))return;const k=e.key.toLowerCase(),abs={arrowup:0,arrowright:1,arrowdown:2,arrowleft:3}[k];
   if(abs!=null||k==='a'||k==='d'||k===' '||k==='w'||k==='s'){e.preventDefault();e.stopImmediatePropagation()}
-  if(abs!=null){const d=M.p.q.reduce((a,t)=>(a+t+4)%4,M.p.d),t=(abs-d+4)%4;if(t===1)turn(1);else if(t===3)turn(-1)}else if(k==='a')turn(-1);else if(k==='d')turn(1)},true);
- RR_DEBUG.trail=()=>mode==='trail'&&M.grid?{cols:M.cols,rows:M.rows,cell:M.c,box:[M.ax,M.ay,M.cols*M.c,M.rows*M.c],p:[M.p.x,M.p.y,M.p.d],rivals:M.riv.map(r=>[r.x,r.y,r.d]),filled:M.grid.reduce((a,v)=>a+(v?1:0),0),t:M.t}:null;
- RR_DEBUG.trailAuto=v=>{auto=!!v};RR_DEBUG.trailRounds=()=>rounds}
+  if(abs!=null){const d=M.p.q.reduce((a,t)=>(a+t+4)%4,M.p.d),t=(abs-d+4)%4;if(t===1)turn(1);else if(t===3)turn(-1);else if(t===0)keys[k]=true}else if(k==='a')turn(-1);else if(k==='d')turn(1);else if(k==='w')keys.w=true},true);
+ addEventListener('keyup',e=>{delete keys[e.key.toLowerCase()]});addEventListener('blur',()=>{for(const k in keys)delete keys[k];btn=held=false});
+ C.addEventListener('pointerdown',()=>{held=true;heldAt=performance.now()});for(const ev of['pointerup','pointercancel','pointerleave'])C.addEventListener(ev,()=>{held=false});
+ bbtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();au();if(mode!=='trail')return;if(state==='ready'){tap(Wu/2,50);return}btn=true;try{bbtn.setPointerCapture(e.pointerId)}catch(x){}});for(const ev of['pointerup','pointercancel','lostpointercapture'])bbtn.addEventListener(ev,()=>{btn=false});bbtn.addEventListener('contextmenu',e=>e.preventDefault());
+ RR_DEBUG.trail=()=>mode==='trail'&&M.grid?{cols:M.cols,rows:M.rows,cell:M.c,box:[M.ax,M.ay,M.cols*M.c,M.rows*M.c],p:[M.p.x,M.p.y,M.p.d],rivals:M.riv.map(r=>[r.x,r.y,r.d]),boost:M.b,energy:M.e,lock:M.lock,steps:M.steps,filled:M.grid.reduce((a,v)=>a+(v?1:0),0),t:M.t}:null;
+ RR_DEBUG.trailAuto=v=>{auto=!!v};RR_DEBUG.trailBoost=v=>{forced=!!v};RR_DEBUG.trailCol=x=>{const o=[];for(let y=0;y<M.rows;y++)o.push(M.grid[y*M.cols+x]);return o};RR_DEBUG.trailRounds=()=>rounds}
 // ==== TRAIL END ====
 // ==== RIFT BEGIN ==== Chaos round "Rift Run": a trench flight seen from behind. Three lanes; pylons and plasma bolts
 // need a lane change, low beams need a short climb. At the end a core port opens in one lane: line up and fire.
@@ -1753,7 +1768,7 @@ Object.defineProperty(MODES,'rift',{value:['Rift Run','Fly the trench. Change la
  function pilot(){let o=null;for(const q of M.obs)if(!q.done&&q.d<.5&&(!o||q.d<o.d))o=q;
   if(M.ph==='port'){if(M.lane!==M.port.lane)M.lane+=Math.sign(M.port.lane-M.lane);else if(M.port.d<.3&&M.torp&&Math.round(M.lx)===M.lane)fire();return}
   if(!o)return;if(o.k==='beam'){if(o.d<.16)climb()}else if(o.lanes.includes(M.lane)){const fr=[0,1,2].filter(x=>!o.lanes.includes(x)).sort((a,b)=>Math.abs(a-M.lane)-Math.abs(b-M.lane))[0];M.lane+=Math.sign(fr-M.lane)}}
- function rUpdate(dt){if(M.W!==W||M.H!==H){init();state='ready';readyMsg='Tap to start';return}
+ function rUpdate(dt){if(M.W!==W||M.H!==H){init();state='ready';readyMsg='';return}
   modeT=MDUR;const f=slowF(),ft=dt*f;M.t+=dt;if(auto)pilot();
   const v=.4+.2*Math.min(1,M.run/T_RUN);M.scroll+=v*ft;
   const dl=M.lane-M.lx,st=dt*9;M.lx+=Math.abs(dl)<=st?dl:Math.sign(dl)*st;if(M.climb>0)M.climb=Math.max(0,M.climb-ft);
@@ -1811,11 +1826,12 @@ Object.defineProperty(MODES,'rift',{value:['Rift Run','Fly the trench. Change la
   if(state==='play'){X.fillStyle='#ffd65e';X.fillRect(a0,t0-3,M.aw*(M.ph==='run'?Math.min(1,M.run/T_RUN):1),4)}}
  function rHud(){if(state!=='ready'||M.ax==null)return;const wide=M.aw>M.ah*1.6,low=H<560,f=Math.round(Math.max(12,Math.min(16,u*2.1))),maxW=Math.min(M.aw-24,wide?900:560);X.textAlign='center';X.fillStyle='#e8ecff';X.font='600 '+f+'px '+MONO;
   const lines=[''];for(const w of MODES.rift[1].split(' ')){const t=(lines[lines.length-1]+' '+w).trim();if(X.measureText(t).width>maxW)lines.push(w);else lines[lines.length-1]=t}
-  let y=low?M.ay+f*3.2:wide?M.ay+f+14:H*.47;const bh=lines.length*f*1.35+(low||FX.calm?f*2.4:0)+16;X.fillStyle='rgba(5,6,31,.72)';X.fillRect(W/2-maxW/2-12,y-f-8-(low||FX.calm?f*2.2:0),maxW+24,bh);
+  let y=low?M.ay+f*3.2:wide?M.ay+f+14:H*.37+Math.max(96,Math.min(W*.09,76)+58);const bh=(lines.length+1.9)*f*1.35+(low||FX.calm?f*2.4:0)+16;X.fillStyle='rgba(5,6,31,.72)';X.fillRect(W/2-maxW/2-12,y-f-8-(low||FX.calm?f*2.2:0),maxW+24,bh);
   if(low||FX.calm){X.fillStyle='#ffd65e';X.font='800 '+Math.round(f*1.7)+'px '+MONO;X.fillText(MODES.rift[0],W/2,y-f*1.6);X.font='600 '+f+'px '+MONO}
-  X.fillStyle='#e8ecff';lines.forEach((l,i)=>X.fillText(l,W/2,y+i*f*1.35))}
+  X.fillStyle='#e8ecff';lines.forEach((l,i)=>X.fillText(l,W/2,y+i*f*1.35));
+  X.font='700 '+Math.round(f*1.25)+'px '+MONO;X.globalAlpha=FX.calm?1:.85+.15*Math.sin(tick*5);X.fillText('Tap to start',W/2,y+(lines.length+.6)*f*1.35);X.globalAlpha=1}
  {const s0=startChaos,u0=updateMode,d0=drawMode,h0=drawModeHud,t0=modeTap,p0=shipPos,r0=startRun,i0=useItem;
-  startChaos=function(){rounds++;const retro=!retroDone&&score>=RETRO_AT;if(rounds%5===3)due=true;if(!retro&&(force||due)){force=due=false;modeOrder.push('rift')}const r=s0();if(mode==='rift')init();return r};
+  startChaos=function(){rounds++;const retro=!retroDone&&score>=RETRO_AT;if(rounds%5===3)due=true;if(!retro&&(force||due)){force=due=false;modeOrder.push('rift')}const r=s0();if(mode==='rift'){init();readyMsg=''}return r};
   updateMode=function(dt){return mode==='rift'?rUpdate(dt):u0(dt)};
   drawMode=function(){return mode==='rift'?rDraw():d0()};
   drawModeHud=function(){return mode==='rift'?rHud():h0()};

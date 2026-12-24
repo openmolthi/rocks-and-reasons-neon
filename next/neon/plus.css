@@ -114,3 +114,11 @@ body[data-mode=rift][data-phase=play] #rpad,body[data-mode=rift][data-phase=read
 @keyframes rhot{to{transform:scale(1.07)}}
 @media(max-height:560px) and (orientation:landscape){body[data-mode=rift] #banner{display:none}}
 @media(max-width:350px){#rpad div{gap:5px}#rpad button{width:var(--bs,56px)}#rfire{width:calc(var(--bs,56px) + 14px)!important}}
+/* Trail Racer boost: hold to speed up; the fill is the energy meter */
+#tboost{position:fixed;left:50%;transform:translateX(-50%);z-index:2;display:none;width:min(46vw,190px);padding:0;overflow:hidden;border-radius:13px;border:1.5px solid #59e0ff;color:#59e0ff;background:#0b1035d9;font:700 13px/1 var(--mono);letter-spacing:.14em;touch-action:none;-webkit-user-select:none;user-select:none}
+body[data-mode=trail][data-phase=play] #tboost,body[data-mode=trail][data-phase=ready] #tboost{display:block}
+#tboost i{position:absolute;inset:0;background:#59e0ff3d;transform-origin:left;transform:scaleX(var(--e,1))}
+#tboost span{position:relative}
+#tboost.on{color:#fff;box-shadow:0 0 18px #59e0ff99}
+#tboost.empty{border-color:#8f97c4;color:#8f97c4}
+@media(max-height:560px) and (orientation:landscape){#tboost{width:min(22vw,150px)}}
