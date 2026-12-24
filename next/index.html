@@ -1624,7 +1624,7 @@ const PLUS=(()=>{
    const nb=$('otitle').textContent==='New best!';if(nb){S.best();setTimeout(()=>confetti($('otitle'),40,['#ffd65e','#ff6188','#60eeff','#ffffff']),250)}else S.over();
    countUp($('os'),score);return r}}
  {const s0=startRun;startRun=function(){const r=s0.apply(null,arguments);runN++;LS.set('runn',runN);runQ=[];secondN=0;combo=0;pops=[];rings=[];sparks=[];S.launch();voicePack();return r}}
- {const s0=show;show=function(id){s0(id);if(id==='title')buildProg()}}
+ {const s0=show;show=function(id){s0(id);if(id==='title'){if(window.rrUpdate){location.reload();return}buildProg()}}}
  // title card: sound switches and bank progress under the buttons
  {const t=$('title').querySelector('.card'),box=toggles();box.id='ttog';($('how')||$('go')).insertAdjacentElement('afterend',box);$('tstats').insertAdjacentElement('afterend',prog);buildProg();paint();hud()}
  let meter=null;window.RR_DEBUG.plus={level(){if(!ensure())return null;if(!meter){meter=A.createAnalyser();meter.fftSize=4096;master.connect(meter)}const d=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(d);let pk=0,sq=0;for(const v of d){pk=Math.max(pk,Math.abs(v));sq+=v*v}return{peak:+pk.toFixed(3),rms:+Math.sqrt(sq/d.length).toFixed(4),state:A.state}},pref,get audio(){return{session:navigator.audioSession?navigator.audioSession.type:null,state:A?A.state:null,muted}},get paused(){return paused},openPause,closePause,get mus(){return{scene:MUS.scene,L:MUS.L,bpm:MUS.bpm,step:MUS.step,vol:MUS.vol,lp:MUS.lp,on:!!master}},get vo(){return{tok:VO.tok,talking:!!VO.src,cached:[...VO.buf.keys()]}},get runQ(){return runQ},get miss(){return miss},get got(){return[...got]},get fx(){return{pops:pops.length,rings:rings.length,sparks:sparks.length}},setRun(n){runN=n},card:()=>card,text:shareText,lines:()=>{const o={};for(const k in QL)o[k]=QL[k];return o}};
@@ -1643,7 +1643,10 @@ requestAnimationFrame(loop);hud();
 </script>
 <script>
 // Offline install: cache the game so it opens from the home screen without a connection.
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+// When a newer build takes over, show it straight away: reload if the title card is up, otherwise on the next return to it.
+if('serviceWorker' in navigator){var rrHad=!!navigator.serviceWorker.controller,rrDone=false;
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!rrHad||rrDone)return;rrDone=true;if(document.body.dataset.phase==='title')location.reload();else window.rrUpdate=true;});
+ window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){if(r.update)r.update().catch(function(){});}).catch(function(){});});}
 </script>
 </body>
 </html>
