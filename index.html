@@ -1079,7 +1079,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='2026-12-24a',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='2026-12-24b',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -1653,9 +1653,14 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
  const free=(x,y)=>x>=0&&y>=0&&x<M.cols&&y<M.rows&&!M.grid[y*M.cols+x];
  const run=(x,y,d,max)=>{let n=0;while(n<max&&free(x+DX[d]*(n+1),y+DY[d]*(n+1)))n++;return n};
  function craft(id,x,y,d){const c={id,x,y,px:x,py:y,d,path:[[x,y]],q:[]};M.grid[y*M.cols+x]=id;return c}
- function init(){const top=Math.ceil($('hud').getBoundingClientRect().bottom)+2,barTop=$('bar').getBoundingClientRect().top||H-70,bot=Math.floor(Math.min(H-8,barTop-8));
-  const aw=W-16,bs=H<560?44:50,wideA=aw>(bot-top)*1.6,ah=Math.max(120,bot-top-(wideA?0:bs+8)),c=Math.max(9,Math.min(16,Math.sqrt(aw*ah)/36)),cols=Math.floor(aw/c),rows=Math.floor(ah/c);
-  const bb=$('bar').querySelector('button').getBoundingClientRect();bbtn.style.top=(wideA?bb.top+(bb.height-bs)/2:bot-bs)+'px';bbtn.style.height=bs+'px';btn=held=forced=false;for(const k in keys)delete keys[k];
+ // the space between HUD and item bar, and where the boost button goes
+ function box(){const top=Math.ceil($('hud').getBoundingClientRect().bottom)+2,barTop=$('bar').getBoundingClientRect().top||H-70,bot=Math.floor(Math.min(H-8,barTop-8));
+  const aw=W-16,bs=H<560?44:50,wideA=aw>(bot-top)*1.6,ah=Math.max(120,bot-top-(wideA?0:bs+8));
+  const bb=$('bar').querySelector('button').getBoundingClientRect();bbtn.style.top=(wideA?bb.top+(bb.height-bs)/2:bot-bs)+'px';bbtn.style.height=bs+'px';return{top,aw,ah}}
+ // The screen changed size mid-round (a phone browser's toolbar sliding in or out, or a rotation): keep the round and
+ // its grid exactly as they are and only fit the same grid into the new space. Never restart the round for this.
+ function refit(){const{top,aw,ah}=box();M.c=Math.min(aw/M.cols,ah/M.rows,16);M.ax=(W-M.cols*M.c)/2;M.ay=top+(ah-M.rows*M.c)/2;M.W=W;M.H=H}
+ function init(){const{top,aw,ah}=box(),c=Math.max(9,Math.min(16,Math.sqrt(aw*ah)/36)),cols=Math.floor(aw/c),rows=Math.floor(ah/c);btn=held=forced=false;for(const k in keys)delete keys[k];
   M={t:0,W,H,c,cols,rows,ax:(W-cols*c)/2,ay:top+(ah-rows*c)/2,grid:new Uint8Array(cols*rows),acc:0,pts:0,spawn:7,riv:[],dead:false,b:0,e:1,lock:false,steps:0};
   const wide=cols>rows;M.p=wide?craft(1,3,rows>>1,1):craft(1,cols>>1,rows-4,0);
   M.riv.push(wide?craft(2,cols-4,Math.max(2,Math.floor(rows/3)),3):craft(2,Math.max(2,Math.floor(cols/3)),3,2))}
@@ -1676,7 +1681,7 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
    // shielded: slide along a wall, pass through trails
    if(nx<0||ny<0||nx>=M.cols||ny>=M.rows){const l=(c.d+3)%4,r=(c.d+1)%4;c.d=run(c.x,c.y,l,9)>=run(c.x,c.y,r,9)?l:r;nx=c.x+DX[c.d];ny=c.y+DY[c.d];if(nx<0||ny<0||nx>=M.cols||ny>=M.rows){c.px=c.x;c.py=c.y;return true}}}
   if(c.d!==d0)c.path.push([c.x,c.y]);c.px=c.x;c.py=c.y;c.x=nx;c.y=ny;if(!M.grid[ny*M.cols+nx])M.grid[ny*M.cols+nx]=c.id;return true}
- function tUpdate(dt){if(M.W!==W||M.H!==H){init();state='ready';readyMsg='';return}
+ function tUpdate(dt){if(M.W!==W||M.H!==H)refit();
   M.t+=dt;if(tapT>0)tapT-=dt;const f=slowF();M.pts+=dt*f;if(M.pts>=3){M.pts-=3;addScore(1)}
   M.spawn-=dt;if(M.spawn<=0&&M.riv.length<2){spawn();M.spawn=M.riv.length<2?1:4}
   // boost: eases in fast and out slower; the meter drains in about 2 s and refills in about 5; once empty it must refill a quarter
@@ -1711,7 +1716,7 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
    const r=s0();if(mode==='trail'){init();readyMsg=''}return r};
   updateMode=function(dt){return mode==='trail'?tUpdate(dt):u0(dt)};
   drawMode=function(){return mode==='trail'?tDraw():d0()};
-  drawModeHud=function(){if(mode!=='trail')return h0();if(state!=='ready'||!M.grid)return;
+  drawModeHud=function(){if(mode!=='trail')return h0();if(state!=='ready'||!M.grid)return;if(M.W!==W||M.H!==H)refit();
    // own start text: the sweeping banner is the title, the instructions sit clear of it (no stacked text on the field)
    const wide=M.cols>M.rows,f=Math.round(Math.max(12,Math.min(16,u*2.1))),low=wide&&H<560,maxW=Math.min(M.cols*M.c-24,wide?900:560);X.textAlign='center';X.fillStyle='#e8ecff';X.font='600 '+f+'px '+MONO;
    const lines=[''];for(const w of MODES.trail[1].split(' ')){const t=(lines[lines.length-1]+' '+w).trim();if(X.measureText(t).width>maxW)lines.push(w);else lines[lines.length-1]=t}
@@ -1745,9 +1750,12 @@ Object.defineProperty(MODES,'rift',{value:['Rift Run','Fly the trench. Change la
  const pad=document.createElement('div');pad.id='rpad';pad.setAttribute('role','group');pad.setAttribute('aria-label','Rift Run controls');
  pad.innerHTML='<div><button data-r="l" aria-label="Lane left">'+ic('M15 5l-7 7 7 7')+'</button><button data-r="r" aria-label="Lane right">'+ic('M9 5l7 7-7 7')+'</button></div><div><button data-r="u" aria-label="Climb">'+ic('M5 15l7-7 7 7')+'</button><button data-r="f" id="rfire" aria-label="Fire torpedo">FIRE<b></b></button></div>';
  document.body.appendChild(pad);
- function init(){const top=Math.ceil($('hud').getBoundingClientRect().bottom)+2,barTop=$('bar').getBoundingClientRect().top||H-70,bot=Math.floor(Math.min(H-8,barTop-8));
+ function box(){const top=Math.ceil($('hud').getBoundingClientRect().bottom)+2,barTop=$('bar').getBoundingClientRect().top||H-70,bot=Math.floor(Math.min(H-8,barTop-8));
   const aw=W-16,bs=H<560?46:56;let ah=Math.max(120,bot-top);const wide=aw>ah*1.6;if(!wide)ah-=bs+10;
-  pad.style.top=(bot-bs-(wide?5:0))+'px';pad.style.setProperty('--bs',bs+'px');
+  pad.style.top=(bot-bs-(wide?5:0))+'px';pad.style.setProperty('--bs',bs+'px');return{top,aw,ah,bs}}
+ // screen size changed mid-round (browser toolbar, rotation): keep the round, only move the picture into the new space
+ function refit(){const{top,aw,ah,bs}=box();M.ay=top;M.aw=aw;M.ah=ah;M.bs=bs;M.W=W;M.H=H}
+ function init(){const{top,aw,ah,bs}=box();
   M={t:0,W,H,bs,ax:8,ay:top,aw,ah,ph:'run',run:0,lane:1,lx:1,climb:0,obs:[],spawn:1.1,n:0,beams:0,torp:2,port:null,boomT:0,hit:false,scroll:0,last:-1};label()}
  const geo=()=>{const cx=M.ax+M.aw/2,hy=M.ay+M.ah*.3,by=M.ay+M.ah*.84,hw=M.aw>M.ah*1.6?Math.min(M.ah,M.aw/2-(2*M.bs+64)):Math.min(M.aw*.44,M.ah*.72);return{cx,hy,by,hw,lw:hw*2/3,wh:(by-hy)*.6}};
  const sc=d=>1/(1+Math.max(-.12,d)*K);
@@ -1768,7 +1776,7 @@ Object.defineProperty(MODES,'rift',{value:['Rift Run','Fly the trench. Change la
  function pilot(){let o=null;for(const q of M.obs)if(!q.done&&q.d<.5&&(!o||q.d<o.d))o=q;
   if(M.ph==='port'){if(M.lane!==M.port.lane)M.lane+=Math.sign(M.port.lane-M.lane);else if(M.port.d<.3&&M.torp&&Math.round(M.lx)===M.lane)fire();return}
   if(!o)return;if(o.k==='beam'){if(o.d<.16)climb()}else if(o.lanes.includes(M.lane)){const fr=[0,1,2].filter(x=>!o.lanes.includes(x)).sort((a,b)=>Math.abs(a-M.lane)-Math.abs(b-M.lane))[0];M.lane+=Math.sign(fr-M.lane)}}
- function rUpdate(dt){if(M.W!==W||M.H!==H){init();state='ready';readyMsg='';return}
+ function rUpdate(dt){if(M.W!==W||M.H!==H)refit();
   modeT=MDUR;const f=slowF(),ft=dt*f;M.t+=dt;if(auto)pilot();
   const v=.4+.2*Math.min(1,M.run/T_RUN);M.scroll+=v*ft;
   const dl=M.lane-M.lx,st=dt*9;M.lx+=Math.abs(dl)<=st?dl:Math.sign(dl)*st;if(M.climb>0)M.climb=Math.max(0,M.climb-ft);
@@ -1824,7 +1832,7 @@ Object.defineProperty(MODES,'rift',{value:['Rift Run','Fly the trench. Change la
   X.restore();X.strokeStyle='#59e0ff';X.lineWidth=2;X.globalAlpha=.75;X.strokeRect(a0,t0,M.aw,M.ah);X.globalAlpha=1;
   // progress to the port along the arena's top edge: no text on the field
   if(state==='play'){X.fillStyle='#ffd65e';X.fillRect(a0,t0-3,M.aw*(M.ph==='run'?Math.min(1,M.run/T_RUN):1),4)}}
- function rHud(){if(state!=='ready'||M.ax==null)return;const wide=M.aw>M.ah*1.6,low=H<560,f=Math.round(Math.max(12,Math.min(16,u*2.1))),maxW=Math.min(M.aw-24,wide?900:560);X.textAlign='center';X.fillStyle='#e8ecff';X.font='600 '+f+'px '+MONO;
+ function rHud(){if(state!=='ready'||M.ax==null)return;if(M.W!==W||M.H!==H)refit();const wide=M.aw>M.ah*1.6,low=H<560,f=Math.round(Math.max(12,Math.min(16,u*2.1))),maxW=Math.min(M.aw-24,wide?900:560);X.textAlign='center';X.fillStyle='#e8ecff';X.font='600 '+f+'px '+MONO;
   const lines=[''];for(const w of MODES.rift[1].split(' ')){const t=(lines[lines.length-1]+' '+w).trim();if(X.measureText(t).width>maxW)lines.push(w);else lines[lines.length-1]=t}
   let y=low?M.ay+f*3.2:wide?M.ay+f+14:H*.37+Math.max(96,Math.min(W*.09,76)+58);const bh=(lines.length+1.9)*f*1.35+(low||FX.calm?f*2.4:0)+16;X.fillStyle='rgba(5,6,31,.72)';X.fillRect(W/2-maxW/2-12,y-f-8-(low||FX.calm?f*2.2:0),maxW+24,bh);
   if(low||FX.calm){X.fillStyle='#ffd65e';X.font='800 '+Math.round(f*1.7)+'px '+MONO;X.fillText(MODES.rift[0],W/2,y-f*1.6);X.font='600 '+f+'px '+MONO}
