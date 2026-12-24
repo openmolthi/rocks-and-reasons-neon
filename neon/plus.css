@@ -100,3 +100,25 @@ body.talk #quip::before,body.talk #qquip::before,body.talk #oquip::before,body.t
  #pausec .tog{margin:8px 0 2px}
  #pausec .ghost{margin-top:6px;min-height:40px}
 }
+@media(max-height:560px) and (orientation:landscape){body[data-mode=trail] #banner{display:none}}
+/* Rift Run control row: lane left/right on the left, climb and fire on the right */
+#rpad{position:fixed;left:calc(env(safe-area-inset-left) + 12px);right:calc(env(safe-area-inset-right) + 12px);z-index:2;display:none;justify-content:space-between;pointer-events:none;touch-action:none}
+body[data-mode=rift][data-phase=play] #rpad,body[data-mode=rift][data-phase=ready] #rpad{display:flex}
+#rpad div{display:flex;gap:8px}
+#rpad button{pointer-events:auto;touch-action:none;display:grid;place-items:center;width:calc(var(--bs,56px) + 10px);height:var(--bs,56px);padding:0;border-radius:13px;border:1.5px solid #59e0ff;color:#59e0ff;background:#0b1035d9;box-shadow:inset 0 0 14px #59e0ff2e;font:700 12px/1.1 var(--mono);letter-spacing:.08em}
+#rpad button:active{background:#59e0ff59;color:#fff}
+#rpad svg{width:26px;height:26px}
+#rfire{border-color:#8f97c4!important;color:#8f97c4!important;width:calc(var(--bs,56px) + 26px)!important}
+#rfire b{display:block;font-size:11px}
+#rfire.hot{border-color:#7dff9e!important;color:#7dff9e!important;box-shadow:0 0 18px #7dff9e88,inset 0 0 14px #7dff9e44;animation:rhot .5s ease-in-out infinite alternate}
+@keyframes rhot{to{transform:scale(1.07)}}
+@media(max-height:560px) and (orientation:landscape){body[data-mode=rift] #banner{display:none}}
+@media(max-width:350px){#rpad div{gap:5px}#rpad button{width:var(--bs,56px)}#rfire{width:calc(var(--bs,56px) + 14px)!important}}
+/* Trail Racer boost: hold to speed up; the fill is the energy meter */
+#tboost{position:fixed;left:50%;transform:translateX(-50%);z-index:2;display:none;width:min(46vw,190px);padding:0;overflow:hidden;border-radius:13px;border:1.5px solid #59e0ff;color:#59e0ff;background:#0b1035d9;font:700 13px/1 var(--mono);letter-spacing:.14em;touch-action:none;-webkit-user-select:none;user-select:none}
+body[data-mode=trail][data-phase=play] #tboost,body[data-mode=trail][data-phase=ready] #tboost{display:block}
+#tboost i{position:absolute;inset:0;background:#59e0ff3d;transform-origin:left;transform:scaleX(var(--e,1))}
+#tboost span{position:relative}
+#tboost.on{color:#fff;box-shadow:0 0 18px #59e0ff99}
+#tboost.empty{border-color:#8f97c4;color:#8f97c4}
+@media(max-height:560px) and (orientation:landscape){#tboost{width:min(22vw,150px)}}
