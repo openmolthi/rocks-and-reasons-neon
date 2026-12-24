@@ -1366,7 +1366,15 @@ const PLUS=(()=>{
    voxBus=A.createGain();voxBus.gain.value=1;voxBus.connect(master);
    const n=Math.floor(A.sampleRate*2);noiseBuf=A.createBuffer(1,n,A.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=prnd()*2-1;
   }catch(e){master=null}return!!master}
- {const a0=au;au=function(){a0();ensure()}}
+ // iPhone: use the media channel, so the ring/silent switch does not mute the game (the speaker button still does),
+ // and wake the sound again after a call, screen lock or app switch, which leaves the context "interrupted".
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ let keep=null;
+ function unlock(){if(keep||navigator.audioSession||!/iPhone|iPad|iPod/.test(navigator.userAgent))return;try{const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer);
+   'RIFF'.split('').forEach((ch,i)=>b[i]=ch.charCodeAt(0));v.setUint32(4,36+n,true);'WAVEfmt '.split('').forEach((ch,i)=>b[8+i]=ch.charCodeAt(0));v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);
+   'data'.split('').forEach((ch,i)=>b[36+i]=ch.charCodeAt(0));v.setUint32(40,n,true);b.fill(128,44);
+   keep=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));keep.loop=true;keep.setAttribute('playsinline','');keep.play().catch(()=>{keep=null})}catch(e){}}
+ {const a0=au;au=function(){a0();if(A&&A.state!=='running'&&A.state!=='closed'&&A.resume)A.resume().catch(()=>{});unlock();ensure()}}
  // every existing beep now runs through the effects volume
  tone=function(f,d,type,v,slide,delay){if(!A||muted||!pref.sfx)return;const t=A.currentTime+(delay||0),o=A.createOscillator(),g=A.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(ensure()?sfxBus:A.destination);o.start(t);o.stop(t+d+.02)};
  {const b0=boom;boom=function(){if(pref.sfx)b0()}}
@@ -1619,7 +1627,7 @@ const PLUS=(()=>{
  {const s0=show;show=function(id){s0(id);if(id==='title')buildProg()}}
  // title card: sound switches and bank progress under the buttons
  {const t=$('title').querySelector('.card'),box=toggles();box.id='ttog';($('how')||$('go')).insertAdjacentElement('afterend',box);$('tstats').insertAdjacentElement('afterend',prog);buildProg();paint();hud()}
- let meter=null;window.RR_DEBUG.plus={level(){if(!ensure())return null;if(!meter){meter=A.createAnalyser();meter.fftSize=4096;master.connect(meter)}const d=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(d);let pk=0,sq=0;for(const v of d){pk=Math.max(pk,Math.abs(v));sq+=v*v}return{peak:+pk.toFixed(3),rms:+Math.sqrt(sq/d.length).toFixed(4),state:A.state}},pref,get paused(){return paused},openPause,closePause,get mus(){return{scene:MUS.scene,L:MUS.L,bpm:MUS.bpm,step:MUS.step,vol:MUS.vol,lp:MUS.lp,on:!!master}},get vo(){return{tok:VO.tok,talking:!!VO.src,cached:[...VO.buf.keys()]}},get runQ(){return runQ},get miss(){return miss},get got(){return[...got]},get fx(){return{pops:pops.length,rings:rings.length,sparks:sparks.length}},setRun(n){runN=n},card:()=>card,text:shareText,lines:()=>{const o={};for(const k in QL)o[k]=QL[k];return o}};
+ let meter=null;window.RR_DEBUG.plus={level(){if(!ensure())return null;if(!meter){meter=A.createAnalyser();meter.fftSize=4096;master.connect(meter)}const d=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(d);let pk=0,sq=0;for(const v of d){pk=Math.max(pk,Math.abs(v));sq+=v*v}return{peak:+pk.toFixed(3),rms:+Math.sqrt(sq/d.length).toFixed(4),state:A.state}},pref,get audio(){return{session:navigator.audioSession?navigator.audioSession.type:null,state:A?A.state:null,muted}},get paused(){return paused},openPause,closePause,get mus(){return{scene:MUS.scene,L:MUS.L,bpm:MUS.bpm,step:MUS.step,vol:MUS.vol,lp:MUS.lp,on:!!master}},get vo(){return{tok:VO.tok,talking:!!VO.src,cached:[...VO.buf.keys()]}},get runQ(){return runQ},get miss(){return miss},get got(){return[...got]},get fx(){return{pops:pops.length,rings:rings.length,sparks:sparks.length}},setRun(n){runN=n},card:()=>card,text:shareText,lines:()=>{const o={};for(const k in QL)o[k]=QL[k];return o}};
  return{}})();
 // ==== PLUS END ====
 
