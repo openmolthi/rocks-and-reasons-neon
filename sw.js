@@ -1,14 +1,15 @@
 // Rocks and Reasons service worker: keeps the whole game available offline.
 // Bump VERSION whenever any cached file changes, so phones pick up the new build.
-const VERSION = 'rr-neon-2026-12-22-3';
+const VERSION = 'rr-neon-2026-12-24-3';
 const FILES = [
   './',
   './index.html',
   './neon/arcade.css',
+  './neon/plus.css',
   './neon/arcade.js',
   './neon/vector.webp',
   './neon/orbit.webp',
-  './neon/FugazOne.ttf',
+  './neon/FugazOne.woff2',
   './manifest.webmanifest',
   './icons/icon-180.png',
   './icons/icon-192.png',

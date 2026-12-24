@@ -12,6 +12,21 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <title>Rocks and Reasons Neon</title>
+<meta name="description" content="Fly a small starship through an asteroid field with one button. When you crash, a trivia question is your second chance. Free, no sign-up, works offline.">
+<link rel="canonical" href="https://openmolthi.github.io/rocks-and-reasons-neon/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rocks &amp; Reasons">
+<meta property="og:title" content="Rocks &amp; Reasons: fly with your reflexes, survive with your brain">
+<meta property="og:description" content="Fly a small starship through an asteroid field with one button. When you crash, a trivia question is your second chance. Free, no sign-up, works offline.">
+<meta property="og:url" content="https://openmolthi.github.io/rocks-and-reasons-neon/">
+<meta property="og:image" content="https://openmolthi.github.io/rocks-and-reasons-neon/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Rocks &amp; Reasons title over a neon planet and asteroid field">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rocks &amp; Reasons">
+<meta name="twitter:description" content="Fly a small starship through an asteroid field with one button. When you crash, a trivia question is your second chance. Free, no sign-up, works offline.">
+<meta name="twitter:image" content="https://openmolthi.github.io/rocks-and-reasons-neon/og.jpg">
 <meta name="claude:search" content="A one-button arcade game for phones: tap to fire a small starship's thruster and fly it through gaps in an asteroid field. Bonus questions every 5 points earn stars, bombs, shields and slow-mo, floating buoys hand out questions, extras and colour switches, and short chaos modes switch in: a rock shooter, a brick breaker, a lane-hopping crossing and a top-down blade fight. When you crash, a multiple-choice trivia question about science, word origins, music, food, tennis, sci-fi or game history is your second chance, with a one-line explanation after each answer. Dark space look with drawn rocks, stars and a ringed planet. Similar to tap-to-fly endless runners and quiz games.">
 <style>
 :root{color-scheme:dark;--bg:#061419;--ink:#e8f4f1;--mute:#93b8b1;--acc:#ff6b4a;--teal:#3fd0c0;--card:#0c262d;--opt:#123a42}
@@ -116,7 +131,8 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 /* ==== SKIN END ==== */
 </style>
 <link rel="stylesheet" href="neon/arcade.css">
-<link rel="preload" href="neon/FugazOne.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="neon/plus.css">
+<link rel="preload" href="neon/FugazOne.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="neon/orbit.webp" as="image">
 </head>
 <body>
@@ -1323,6 +1339,298 @@ RR_DEBUG.dropOrb=()=>{if(mode==='brick'&&M.orb.on){ptrX=M.orb.x<Wu/2?Wu-2:2;M.px
 RR_DEBUG.points=n=>{score+=n;hud();return score};RR_DEBUG.centre=()=>{ship.y=50;ship.vy=0};RR_DEBUG.noChaos=()=>{nextChaos=1e9};RR_DEBUG.gates=()=>gates.filter(g=>g.x<Wu+14).length;
 // ==== PLAY END ====
 
+// ==== PLUS BEGIN ==== (music, more sound effects, computer voice, extra animation, pause menu, run recap, share,
+// question-bank progress, second looks at missed questions, first-time hints. Source: src/plus.js)
+// Rules for this block: it never calls Math.random (it has its own generator), never changes flight physics, and
+// leaves every text the tests read (#qres, #st, #lv, question and option text) as it was. The one deliberate change to
+// what the player is asked is the "second look" at a question answered wrong two runs earlier; ?second=off disables it.
+const PLUS=(()=>{
+ const HOME='https://openmolthi.github.io/rocks-and-reasons-neon/';
+ const arg=k=>{try{return new URLSearchParams(location.search).get(k)}catch(e){return null}};
+ const calm=FX.calm;
+ let sd=((Date.now()^0x9e3779b9)>>>0)||1;
+ const prnd=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296},pr=(a,b)=>a+prnd()*(b-a);
+ const pref=Object.assign({music:1,sfx:1,voice:1},LS.get('audio',{}));
+ const el=(tag,attrs,html)=>{const e=document.createElement(tag);for(const k in attrs||{})e.setAttribute(k,attrs[k]);if(html!=null)e.innerHTML=html;return e};
+
+ // ---------- audio graph: music, effects and voice each get their own volume; one master follows the sound button
+ let master=null,musBus,musLP,bassLP,padLP,dly,sfxBus,voxBus,noiseBuf;
+ function ensure(){if(!A)return false;if(master)return true;try{
+   master=A.createGain();master.gain.value=muted?0:1;
+   const comp=A.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.2;master.connect(comp);comp.connect(A.destination);
+   musBus=A.createGain();musBus.gain.value=.0001;musLP=A.createBiquadFilter();musLP.type='lowpass';musLP.frequency.value=6000;musLP.Q.value=.5;musBus.connect(musLP);musLP.connect(master);
+   bassLP=A.createBiquadFilter();bassLP.type='lowpass';bassLP.frequency.value=620;bassLP.Q.value=2.5;bassLP.connect(musBus);
+   padLP=A.createBiquadFilter();padLP.type='lowpass';padLP.frequency.value=1150;padLP.Q.value=.4;padLP.connect(musBus);
+   dly=A.createDelay(1);dly.delayTime.value=.33;const fb=A.createGain(),wet=A.createGain();fb.gain.value=.3;wet.gain.value=.45;dly.connect(fb);fb.connect(dly);dly.connect(wet);wet.connect(musBus);
+   sfxBus=A.createGain();sfxBus.gain.value=.95;sfxBus.connect(master);
+   voxBus=A.createGain();voxBus.gain.value=1;voxBus.connect(master);
+   const n=Math.floor(A.sampleRate*2);noiseBuf=A.createBuffer(1,n,A.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=prnd()*2-1;
+  }catch(e){master=null}return!!master}
+ // iPhone: use the media channel, so the ring/silent switch does not mute the game (the speaker button still does),
+ // and wake the sound again after a call, screen lock or app switch, which leaves the context "interrupted".
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ let keep=null;
+ function unlock(){if(keep||navigator.audioSession||!/iPhone|iPad|iPod/.test(navigator.userAgent))return;try{const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer);
+   'RIFF'.split('').forEach((ch,i)=>b[i]=ch.charCodeAt(0));v.setUint32(4,36+n,true);'WAVEfmt '.split('').forEach((ch,i)=>b[8+i]=ch.charCodeAt(0));v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);
+   'data'.split('').forEach((ch,i)=>b[36+i]=ch.charCodeAt(0));v.setUint32(40,n,true);b.fill(128,44);
+   keep=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));keep.loop=true;keep.setAttribute('playsinline','');keep.play().catch(()=>{keep=null})}catch(e){}}
+ {const a0=au;au=function(){a0();if(A&&A.state!=='running'&&A.state!=='closed'&&A.resume)A.resume().catch(()=>{});unlock();ensure()}}
+ // every existing beep now runs through the effects volume
+ tone=function(f,d,type,v,slide,delay){if(!A||muted||!pref.sfx)return;const t=A.currentTime+(delay||0),o=A.createOscillator(),g=A.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(ensure()?sfxBus:A.destination);o.start(t);o.stop(t+d+.02)};
+ {const b0=boom;boom=function(){if(pref.sfx)b0()}}
+ // filtered noise burst: d seconds, filter frequency (optionally sliding), Q, volume
+ function nz(d,freq,qv,v,type,slideTo,delay){if(!A||muted||!pref.sfx||!ensure())return;const t=A.currentTime+(delay||0),s=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();s.buffer=noiseBuf;s.loop=true;f.type=type||'bandpass';f.frequency.setValueAtTime(freq,t);if(slideTo)f.frequency.exponentialRampToValueAtTime(slideTo,t+d);f.Q.value=qv||1;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(f);f.connect(g);g.connect(sfxBus);s.start(t,prnd()*1.5);s.stop(t+d+.03)}
+ const S={
+  click(){tone(1400,.035,'square',.028)},
+  whoosh(up){nz(.32,up?500:2600,1.2,.1,'bandpass',up?2800:400)},
+  launch(){nz(.5,300,1.4,.1,'bandpass',3200);tone(196,.45,'sawtooth',.045,587)},
+  ask(){S.whoosh(1);tone(587,.11,'triangle',.07,0,.1);tone(880,.2,'triangle',.07,0,.22)},
+  sparkle(){[1568,2093,2637,3136].forEach((f,i)=>tone(f,.12,'sine',.045,0,.05+i*.05))},
+  buzz(){tone(110,.3,'sawtooth',.08,70,.02);nz(.2,300,2,.07,'bandpass',120)},
+  star(){tone(1319,.1,'triangle',.08);tone(1976,.25,'triangle',.07,0,.09)},
+  oneUp(){[659,784,1319,1047,1175,1568].forEach((f,i)=>tone(f,.11,'square',.05,0,i*.1))},
+  item(){tone(523,.08,'square',.05);tone(784,.08,'square',.05,0,.07);tone(1047,.16,'square',.05,0,.14)},
+  buoy(){tone(988,.07,'sine',.07);tone(1480,.14,'sine',.06,0,.06)},
+  level(){S.whoosh(1);[523,659,784,1047,1319].forEach((f,i)=>tone(f,.13,'triangle',.07,0,.05+i*.06))},
+  alarm(){for(let i=0;i<3;i++){tone(880,.16,'square',.06,0,i*.36);tone(660,.16,'square',.06,0,.18+i*.36)}},
+  bomb(){tone(75,.9,'sine',.3,26);nz(1,2600,.5,.22,'lowpass',90);nz(.25,5000,.7,.12,'highpass')},
+  shieldOn(){tone(330,.5,'sine',.08,660);nz(.5,3000,3,.05,'bandpass',6000)},
+  shieldOff(){tone(520,.25,'sine',.07,180)},
+  slowOn(){nz(.6,3000,1.5,.09,'lowpass',200)},
+  slowOff(){nz(.45,300,1.5,.08,'lowpass',3500);tone(200,.35,'sine',.06,600)},
+  warn(){tone(1760,.05,'square',.04)},
+  chaosIn(){tone(220,.7,'sawtooth',.06,880);nz(.7,400,2,.08,'bandpass',4000);tone(880,.2,'square',.05,0,.7)},
+  chaosOut(){tone(700,.5,'sawtooth',.05,160);nz(.5,3000,2,.06,'bandpass',300)},
+  revive(){tone(196,.5,'sine',.09,784);[784,988,1175].forEach((f,i)=>tone(f,.15,'triangle',.06,0,.3+i*.07))},
+  over(){[523,494,440,392,330].forEach((f,i)=>tone(f,.3,'triangle',.07,0,i*.2));tone(110,1.2,'sine',.1,82,.9)},
+  best(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.16,'square',.055,0,i*.11));S.sparkle()},
+  debris(){for(let i=0;i<5;i++)nz(.06,pr(1500,5000),4,.05,'bandpass',0,.12+i*pr(.05,.09))},
+  pop(){nz(.07,pr(900,2200),2,.07,'bandpass')},
+  shave(){nz(.18,6000,3,.08,'bandpass',1500)},
+  pause(){tone(660,.08,'sine',.06);tone(440,.12,'sine',.06,0,.08)},
+  unpause(){tone(440,.08,'sine',.06);tone(660,.12,'sine',.06,0,.08)}};
+ // gates passed without a crash climb a pentatonic scale, so a clean streak can be heard
+ let combo=0;const PENTA=[0,2,4,7,9];
+ SFX.point=function(){const c=Math.min(combo++,14),f=660*Math.pow(2,(PENTA[c%5]+12*Math.floor(c/5))/12);tone(f,.08,'square',.05);tone(f*1.5,.1,'square',.04,0,.07)};
+ {const f0=SFX.flap;SFX.flap=function(){f0();nz(.09,900,.8,.045,'bandpass',300)}}
+
+ // ---------- music: a small step sequencer. Layers join as the level rises; the scene picks key, tempo and pattern.
+ const mtof=m=>440*Math.pow(2,(m-69)/12);
+ const PROG={title:[[57,1],[53,0],[48,0],[55,0]],flight:[[57,1],[53,0],[48,0],[55,0]],chaos:[[52,1],[48,0],[50,0],[47,1]],retro:[[48,0],[55,0],[57,1],[53,0]],over:[[57,1],[52,1],[53,0],[52,1]]};
+ const LEAD={0:12,3:7,6:12,8:14,11:12,14:7,16:19,20:14,24:12,27:7,30:14};
+ const MUS={scene:'',L:1,bpm:80,next:0,step:0,lp:0,vol:-1,duck:0};
+ let paused=false;
+ function osc(t,f,d,type,v,dest,atk,slide){const o=A.createOscillator(),g=A.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+(atk||.005));g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest);o.start(t);o.stop(t+d+.03);return g}
+ function hit(t,d,freq,type,v,qv){const s=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();s.buffer=noiseBuf;f.type=type;f.frequency.value=freq;f.Q.value=qv||.7;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(musBus);s.start(t,prnd()*1.4,d+.05)}
+ const pluck=(t,m,d,v,type)=>{osc(t,mtof(m),d,type,v,musBus,.004).connect(dly)};
+ const bass=(t,m,d)=>osc(t,mtof(m),d,'sawtooth',.11,bassLP,.006);
+ const kick=t=>{osc(t,150,.17,'sine',.24,musBus,.002,42)};
+ function pad(t,root,third,d,v){for(const k of[0,third,7])for(const c of[-5,5]){const o=A.createOscillator(),g=A.createGain();o.type='sawtooth';o.frequency.value=mtof(root+k);o.detune.value=c;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.014*(v||1),t+d*.25);g.gain.linearRampToValueAtTime(.0001,t+d*1.05);o.connect(g);g.connect(padLP);o.start(t);o.stop(t+d*1.1)}}
+ function step(n,t){const sc=MUS.scene,L=MUS.L,s=n%16,bar=n>>4,ch=PROG[sc][bar%4],root=ch[0],third=ch[1]?3:4,spb=60/MUS.bpm/4,tones=[0,7,12,12+third,19,12+third,12,7];
+  if(sc==='title'||sc==='over'){
+   if(s===0)pad(t,root,third,spb*16,1.5);
+   if(s%4===0)pluck(t,root+12+tones[(s/4+bar*3)%8],spb*6,.05,'triangle');
+   if(sc==='title'&&s===10)pluck(t,root+24+third,spb*5,.028,'sine');
+   return}
+  if(sc==='retro'){
+   if(s%2===0)osc(t,mtof(root-12+(s%8===6?12:0)),spb*1.6,'square',.05,musBus);
+   osc(t,mtof(root+12+tones[(s+bar)%8]),spb*.9,'square',.032,musBus);
+   if(s%8===4)hit(t,.09,1800,'bandpass',.07);
+   if(s%4===0)osc(t,120,.07,'square',.05,musBus,.002,50);
+   return}
+  const chaos=sc==='chaos';
+  if(s===0)pad(t,root,third,spb*16,chaos?.7:1);
+  if(chaos||s%2===0)bass(t,root-12+((chaos?s%4===2:L>=4&&s%8===6)?12:0),spb*(chaos?.9:1.7));
+  if(s%8===0||((L>=2||chaos)&&s%4===0))kick(t);
+  if((L>=3||chaos)&&s%8===4){hit(t,.13,1700,'bandpass',.085,.8);osc(t,190,.08,'triangle',.05,musBus,.002,120)}
+  if(L>=2||chaos){if(s%4===2)hit(t,.04,8000,'highpass',.035);else if((L>=6||chaos)&&s%2===1)hit(t,.025,9000,'highpass',.018)}
+  if(chaos||L>=5||s%2===0)pluck(t,root+12+tones[(s+(bar%2)*2)%8],spb*1.4,chaos?.034:.028+.0015*L,chaos?'sawtooth':'square');
+  if((L>=7||chaos)&&LEAD[n%32]!=null)osc(t,mtof(root+24+LEAD[n%32]),spb*3,'triangle',.045,musBus,.01)}
+ function musicSync(){if(!master)return;const now=A.currentTime,L=overtime()>0?10:level;
+  const sc=state==='title'?'title':state==='over'?'over':mode==='retro'?'retro':mode?'chaos':'flight';
+  if(sc!==MUS.scene){MUS.scene=sc;MUS.step=0}
+  MUS.L=L;MUS.bpm=(sc==='title'?76:sc==='over'?66:sc==='retro'?124:sc==='chaos'?134:98+L*3.5)*(slowT>0&&state==='play'?.78:1);
+  const lp=paused?340:state==='quiz'||state==='ease'?640:state==='crash'?260:sc==='title'?5200:sc==='over'?3000:state==='ready'?1500:slowT>0?1300:12000;
+  if(lp!==MUS.lp){const down=lp<MUS.lp;MUS.lp=lp;musLP.frequency.cancelScheduledValues(now);musLP.frequency.setTargetAtTime(lp,now,down?.08:.2)}
+  const vol=!pref.music?0:(paused?.4:state==='quiz'?.55:.85)*(now<MUS.duck?.45:1);
+  if(vol!==MUS.vol){MUS.vol=vol;musBus.gain.cancelScheduledValues(now);musBus.gain.setTargetAtTime(Math.max(.0001,vol),now,.15)}}
+ setInterval(()=>{if(!master||muted||!pref.music||A.state!=='running'){MUS.next=0;return}
+  const now=A.currentTime;if(!MUS.scene)return;if(MUS.next<now)MUS.next=now+.06;
+  let guard=0;while(MUS.next<now+.2&&guard++<8){try{step(MUS.step,MUS.next)}catch(e){}MUS.next+=60/MUS.bpm/4;MUS.step++}},45);
+
+ // ---------- voice: every line the ship's computer shows is also a recorded clip (neon/voice/<group>-<number>.mp3)
+ const EXTRA={
+  pause:["Paused. The rocks have agreed to wait. They have the time.","Break granted. Your reflexes filed the request weeks ago.","Paused. Take a breath. The void will still be here."],
+  level:["Next sector. The rocks here are better motivated.","Level up. The difficulty has noticed you.","New sector. Same physics, less patience.","You advanced. My forecast improves from no to unlikely."],
+  ot:["Overtime. No second chances. I did mention this would happen.","Sudden death. A dramatic name for an ordinary outcome."],
+  life:["A spare life. Try to keep this one longer.","Spare life acquired. I give it ninety seconds."],
+  second:["You have met this question before. It went badly.","A second look. Consider it a rematch with yourself."]};
+ Object.assign(QL,EXTRA);
+ const PRI={idle:0,shave:1,gift:1,pal:1,bomb:1,shield:1,slow:1,level:1,back:1,start:2,mode:2,ask:2,cask:2,bq:2,second:2,pause:2,life:2,crash:3,right:3,wrong:3,ot:3,streak:4,over:4,best:4};
+ const VO={src:null,pri:0,until:0,tok:0,buf:new Map()};
+ function clip(key){if(VO.buf.has(key))return Promise.resolve(VO.buf.get(key));
+  return fetch('neon/voice/'+key+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((ok,no)=>{try{const p=A.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no)}catch(e){no(e)}}))
+   .then(b=>{VO.buf.set(key,b);if(VO.buf.size>14)VO.buf.delete(VO.buf.keys().next().value);return b})}
+ function hush(){if(VO.src){try{VO.src.stop()}catch(e){}VO.src=null}VO.until=0;document.body.classList.remove('talk')}
+ function speak(k,i){if(!A||muted||!pref.voice||!ensure())return;const p=PRI[k]==null?1:PRI[k],now=A.currentTime;
+  if(VO.src&&now<VO.until&&(p<VO.pri||p<2))return;
+  const tok=++VO.tok;clip(k+'-'+i).then(buf=>{if(tok!==VO.tok||muted||!pref.voice)return;hush();
+   const s=A.createBufferSource();s.buffer=buf;s.connect(voxBus);s.start();VO.src=s;VO.pri=p;VO.until=A.currentTime+buf.duration;MUS.duck=VO.until+.25;MUS.vol=-1;
+   document.body.classList.add('talk');s.onended=()=>{if(VO.src===s){VO.src=null;document.body.classList.remove('talk');MUS.vol=-1}}}).catch(()=>{})}
+ // same draw as before for the original groups (same use of Math.random); the new groups use the private generator
+ let said=null,sayTO=0;
+ line=function(k){const rnd=k in EXTRA?prnd:Math.random;let b=QBAG[k];if(!b||!b.length){b=QBAG[k]=QL[k].map((_,i)=>i).sort(()=>rnd()-.5)}const i=b.pop();
+  said=[k,i];if(!sayTO)sayTO=setTimeout(()=>{sayTO=0;const s=said;said=null;if(s)speak(s[0],s[1])},0);return QL[k][i]};
+ // a computer remark that does not touch the game's own remark timer
+ function remark(k){const t=line(k),q=$('quip');q.textContent=t;q.classList.add('on')}
+ // once the game is installed and has been played, fetch the remaining clips quietly so the voice also works offline
+ let packed=false;
+ function voicePack(){if(packed||!pref.voice)return;packed=true;try{if(!navigator.serviceWorker||!navigator.serviceWorker.controller||!navigator.onLine||(navigator.connection&&navigator.connection.saveData))return}catch(e){return}
+  const list=[];for(const k in QL)for(let i=0;i<QL[k].length;i++)list.push('neon/voice/'+k+'-'+i+'.mp3');
+  const next=()=>{const u=list.shift();if(!u)return;fetch(u).catch(()=>{}).then(()=>setTimeout(next,350))};setTimeout(next,4000)}
+
+ // ---------- extra animation drawn over the game frame: score pop-ups, rings, thruster sparks, timers around the ship
+ let pops=[],rings=[],sparks=[];
+ const popup=(x,y,txt,c,big)=>{if(pops.length<14)pops.push({x,y,txt,c:c||'#ffffff',t:0,d:big?1.15:.85,big})};
+ const ring=(x,y,c,r1,d)=>{if(!calm&&rings.length<12)rings.push({x,y,c,r1:r1||7,t:0,d:d||.42})};
+ function overlay(){if(!u)return;X.save();
+  if(slowT>0&&(state==='play'||state==='ready')&&!calm){const g=X.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(90,120,255,0)');g.addColorStop(1,'rgba(90,120,255,'+(.2+.05*Math.sin(tick*4))+')');X.fillStyle=g;X.fillRect(0,0,W,H)}
+  for(const s of sparks){X.globalAlpha=Math.max(0,1-s.t/s.d)*.9;X.fillStyle=s.c;const z=u*s.z;X.fillRect(s.x*u-z/2,s.y*u-z/2,z*2.2,z)}
+  for(const r of rings){const k=r.t/r.d;X.globalAlpha=(1-k)*.8;X.strokeStyle=r.c;X.lineWidth=Math.max(1,u*.35*(1-k));X.beginPath();X.arc(r.x*u,r.y*u,u*(2.5+(r.r1-2.5)*(1-(1-k)*(1-k))),0,6.283);X.stroke()}
+  if((state==='play'||state==='ready')&&(shieldT>0||slowT>0)){const[sx,sy]=shipPos();X.lineCap='round';X.globalAlpha=.9;
+   if(shieldT>0){X.strokeStyle='#84ffff';X.lineWidth=u*.45;X.beginPath();X.arc(sx*u,sy*u,u*5.6,-1.571,-1.571+6.283*Math.min(1,shieldT/5));X.stroke()}
+   if(slowT>0){X.strokeStyle='#b39bff';X.lineWidth=u*.45;X.beginPath();X.arc(sx*u,sy*u,u*6.6,-1.571,-1.571+6.283*Math.min(1,slowT/6));X.stroke()}}
+  X.textAlign='center';X.textBaseline='middle';
+  for(const p of pops){const k=p.t/p.d,sc=calm?1:1+.5*Math.max(0,1-p.t/.16);X.globalAlpha=Math.max(0,1-k*k);X.font=Math.round(u*(p.big?3.3:2.9)*sc)+'px Fugaz,Impact,sans-serif';
+   const x=Math.max(u*8,Math.min(W-u*8,p.x*u)),y=(p.y-(calm?3:7*(1-(1-k)*(1-k))))*u;X.lineWidth=Math.max(2,u*.5);X.strokeStyle='rgba(4,6,30,.85)';X.strokeText(p.txt,x,y);X.fillStyle=p.c;X.fillText(p.txt,x,y)}
+  X.restore()}
+ {const d0=draw;draw=function(){d0();overlay()}}
+ function advance(dt){for(const a of[pops,rings,sparks])for(const o of a)o.t+=dt;for(const s of sparks){s.x+=s.vx*dt;s.y+=s.vy*dt}
+  pops=pops.filter(o=>o.t<o.d);rings=rings.filter(o=>o.t<o.d);sparks=sparks.filter(o=>o.t<o.d)}
+
+ // ---------- page elements: banner, crash flash, hint bubble
+ const banner=el('div',{id:'banner','aria-hidden':'true'}),flash=el('div',{id:'flash','aria-hidden':'true'}),hintEl=el('div',{id:'hint',role:'status'});
+ document.body.append(flash,banner,hintEl);
+ const replay=(e,c)=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c)};
+ function showBanner(a,b){if(calm)return;setTimeout(()=>{banner.innerHTML='<b>'+esc(a||$('sector').textContent)+'</b><span>'+esc(b)+'</span>';replay(banner,'go')},70)}
+ const hints=LS.get('hints',{});let hintTO=0,hintQ=[];
+ function hint(id,text){if(hints[id])return;hints[id]=1;LS.set('hints',hints);hintQ.push(text);if(!hintTO)nextHint()}
+ function nextHint(){const t=hintQ.shift();if(!t){hintEl.classList.remove('on');hintTO=0;return}hintEl.textContent=t;hintEl.classList.add('on');hintTO=setTimeout(()=>{hintEl.classList.remove('on');hintTO=setTimeout(nextHint,400)},5200)}
+ function confetti(from,n,cols){if(calm||!from||!from.animate)return;const r=from.getBoundingClientRect(),box=el('div',{class:'confetti','aria-hidden':'true'});document.body.appendChild(box);
+  for(let i=0;i<n;i++){const s=el('i');s.style.cssText='left:'+(r.left+r.width*pr(.1,.9))+'px;top:'+(r.top+r.height/2)+'px;background:'+cols[i%cols.length]+';width:'+pr(5,10)+'px;height:'+pr(5,12)+'px';box.appendChild(s);
+   const a=pr(-2.9,-.25),v=pr(70,220);s.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:'translate('+Math.cos(a)*v+'px,'+(Math.sin(a)*v+pr(60,150))+'px) rotate('+pr(-500,500)+'deg)',opacity:0}],{duration:pr(650,1100),easing:'cubic-bezier(.15,.7,.3,1)',fill:'forwards'})}
+  setTimeout(()=>box.remove(),1200)}
+ const bump=e=>{if(!calm&&e&&e.animate)e.animate([{transform:'scale(1)'},{transform:'scale(1.25)',offset:.3},{transform:'scale(1)'}],{duration:420})};
+
+ // ---------- frame watcher: turns changes in the game's own values into sound and animation
+ const NAMES={bomb:'bomb',shield:'shield',slow:'slow-mo'};
+ const have=()=>({lives,starN,bomb:items.bomb,shield:items.shield,slow:items.slow});
+ function gained(b,where){let got=false;
+  if(lives>b.lives){S.oneUp();hint('life','A spare life covers one wrong answer on a second-chance question.');got=true}
+  else if(starN>b.starN){S.star();hint('star','Three stars make a spare life.');got=true}
+  for(const k in NAMES)if(items[k]>b[k]){S.item();bump($({bomb:'uBomb',shield:'uShield',slow:'uSlow'}[k]));hint('item','You hold a '+NAMES[k]+'. Tap its button at the bottom to use it.');got=true}
+  return got}
+ {const u0=update;update=function(dt){const b={score,level,ot:overtime()>0,sh:shieldT,sl:slowT,mt:mode?modeT:0,toastT,flame,state};u0(dt);advance(dt);
+   const flying=state==='play'||state==='ease'||state==='ready',[sx,sy]=shipPos();
+   if(score>b.score&&flying){const shave=toastT>b.toastT&&toastMsg.indexOf('Close shave')===0;popup(sx+3,sy-5,'+'+(score-b.score),shave?'#ffd65e':'#7dfcff');ring(sx,sy,shave?'#ffd65e':'#7dfcff',shave?10:7);
+    if(shave){popup(sx+6,sy-10,'Close shave','#ffd65e',1);S.shave()}}
+   if(flame>b.flame+.05&&!mode&&!calm)for(let i=0;i<7;i++)sparks.push({x:sx-3,y:sy+pr(-.6,.6),vx:-pr(18,46),vy:pr(-7,7),z:pr(.25,.5),t:0,d:pr(.22,.42),c:i%2?'#7dfcff':'#ffffff'});
+   if(level>b.level&&state==='play'){S.level();showBanner('','Sector '+level+' of 9');if(level%2===0)remark('level')}
+   if(!b.ot&&overtime()>0){S.alarm();showBanner('','No second chances');remark('ot')}
+   if(state==='play'){
+    if(b.sh>0&&shieldT<=0)S.shieldOff();else if(shieldT>0&&shieldT<1.6&&Math.ceil(b.sh*2)!==Math.ceil(shieldT*2))S.warn();
+    if(b.sl>0&&slowT<=0)S.slowOff();
+    if(mode&&mode!=='retro'&&modeT>0&&modeT<3.05&&Math.ceil(b.mt)!==Math.ceil(modeT))S.warn();
+    if(!mode&&!hints.buoy)for(const o of buoys)if(o.x<Wu-6){hint('buoy','Buoys: fly through ? for a question, ★ for an extra, the prism to repaint space.');break}}
+   if(b.state==='quiz'&&state==='ready'&&qAct==='revive'){S.revive();ring(sx,sy,'#61ffce',14,.7)}
+   musicSync()}}
+ {const c0=crash;crash=function(){const r=c0.apply(null,arguments);combo=0;nz(.7,1200,.7,.22,'lowpass',80);tone(90,.5,'sine',.22,35);S.debris();if(!calm)replay(flash,'hit');const[sx,sy]=shipPos();ring(sx,sy,'#ff6188',16,.6);return r}}
+ {const b0=burst;let last=0;burst=function(){const r=b0.apply(null,arguments);if(mode&&tick-last>.07){last=tick;S.pop()}return r}}
+ {const g0=grabBuoy;grabBuoy=function(o){const b=have(),r=g0.apply(null,arguments);S.buoy();ring(o.x,o.y,o.k==='q'?'#60eeff':o.k==='gift'?'#ffd65e':'#ff7ab8',11,.5);gained(b);return r}}
+ {const i0=useItem;useItem=function(k){const ok=state==='play'&&items[k]>0,r=i0.apply(null,arguments);if(ok){const[sx,sy]=shipPos();if(k==='bomb')S.bomb();else if(k==='shield'){S.shieldOn();ring(sx,sy,'#84ffff',12,.5)}else{S.slowOn();ring(sx,sy,'#b39bff',12,.5)}}return r}}
+ {const s0=startChaos;startChaos=function(){const r=s0.apply(null,arguments);S.chaosIn();if(mode)showBanner(MODES[mode][0],mode==='retro'?'Special level':'Bonus round');return r}}
+ {const e0=endChaos;endChaos=function(){const was=mode,r=e0.apply(null,arguments);if(was)S.chaosOut();return r}}
+ {const h0=hud;hud=function(){h0();const on=state==='play'||state==='ready'||state==='ease'||state==='crash';$('pause').style.display=on?'':'none'}}
+
+ // ---------- pause menu with separate switches for music, effects and voice
+ function toggles(){const box=el('div',{class:'tog',role:'group','aria-label':'Sound settings'});
+  for(const[k,name]of[['music','Music'],['sfx','Effects'],['voice','Voice']]){const b=el('button',{type:'button',role:'switch','data-a':k},'<i></i>'+name);box.appendChild(b);
+   b.addEventListener('click',e=>{e.stopPropagation();au();pref[k]=pref[k]?0:1;LS.set('audio',pref);paint();MUS.vol=-1;if(k==='voice'&&!pref.voice)hush();if(k==='voice'&&pref.voice&&paused)$('pquip').textContent=line('pause')})}
+  return box}
+ function paint(){for(const b of document.querySelectorAll('.tog button'))b.setAttribute('aria-checked',pref[b.dataset.a]?'true':'false')}
+ const pauseBtn=el('button',{id:'pause','aria-label':'Pause'},'<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>');
+ $('hud').appendChild(pauseBtn);
+ const pc=el('div',{class:'ov',id:'pausec'},'<div class="card" role="dialog" aria-labelledby="ptitle"><div class="eyebrow">Flight on hold</div><h2 id="ptitle">Paused</h2><p class="qq" id="pquip"></p><div id="ptog"></div><button class="big" id="presume">Resume</button><button class="ghost" id="phow">How to play</button><button class="link" id="pend">End the run and keep my score</button></div>');
+ document.body.appendChild(pc);$('ptog').appendChild(toggles());
+ function openPause(){if(paused||(state!=='play'&&state!=='ready'))return;if(state==='play'){state='ready';inv=Math.max(inv,.8);readyMsg='Paused. Tap to fly'}paused=true;S.pause();$('pquip').textContent=line('pause');pc.classList.add('on');MUS.vol=-1;hud();setTimeout(()=>$('presume').focus({preventScroll:true}),60)}
+ function closePause(){if(!paused)return;paused=false;pc.classList.remove('on');S.unpause();MUS.vol=-1;hud()}
+ pauseBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();au();openPause()});
+ $('presume').addEventListener('click',e=>{e.stopPropagation();closePause()});
+ $('phow').addEventListener('click',e=>{e.stopPropagation();const g=$('guide');if(g&&g.showModal){g.showModal();g.scrollTop=0}});
+ $('pend').addEventListener('click',e=>{e.stopPropagation();closePause();LOG.markQuit();gameOver()});
+ document.addEventListener('visibilitychange',()=>{if(!A)return;if(document.hidden){hush();A.suspend&&A.suspend().catch(()=>{})}else if(!muted)A.resume&&A.resume().catch(()=>{})});
+ $('snd').addEventListener('click',()=>{if(master)master.gain.setTargetAtTime(muted?0:1,A.currentTime,.03);if(muted)hush()});
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.closest('#opts')&&b.id!=='snd')S.click()},true);
+ // keys: P or Esc pauses; while paused nothing reaches the game; in a question 1-4 or A-D answer and Enter continues
+ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const k=e.key.toLowerCase(),g=$('guide');if(g&&g.open)return;
+  if(paused){if(k==='tab')return;if(k==='escape'||k==='p'||((k===' '||k==='enter')&&document.activeElement.tagName!=='BUTTON')){e.preventDefault();closePause()}e.stopImmediatePropagation();return}
+  if((k==='p'||k==='escape')&&(state==='play'||state==='ready')){e.preventDefault();e.stopImmediatePropagation();au();openPause();return}
+  if(state==='quiz'){const n=$('qnext'),open=n.style.display!=='none',i='1234'.indexOf(k)>=0?'1234'.indexOf(k):'abcd'.indexOf(k);
+   if(!open&&i>=0&&k.length===1){const b=$('opts').children[i];if(b&&!b.disabled){e.preventDefault();b.click()}}
+   else if(open&&(k==='enter'||k===' ')&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();e.stopImmediatePropagation();n.click()}}},true);
+
+ // ---------- questions: run recap, bank progress, and a second look at questions answered wrong
+ const noSecond=arg('second')==='off';
+ let runN=LS.get('runn',0),miss=LS.get('miss',{}),got=new Set(LS.get('got',[])),runQ=[],second=false,secondN=0,pre=null;
+ {const p0=pickQ;pickQ=function(){second=false;const had=new Set(seen),p=p0();if(noSecond||secondN>=2)return p;
+   const due=Object.keys(miss).map(Number).filter(i=>miss[i]<=runN&&QS[i]&&i!==p);if(!due.length)return p;
+   const i=due[Math.floor(prnd()*due.length)];used.delete(p);if(!had.has(p))seen.delete(p);used.add(i);seen.add(i);LS.set('seen',[...seen]);second=true;secondN++;return i}}
+ const tag2=el('span',{class:'tag second',id:'qsecond'},'Second look');$('qhard').insertAdjacentElement('afterend',tag2);
+ {const a0=askQ;askQ=function(){const r=a0.apply(null,arguments);runQ.push({i:QS.indexOf(curQ),ok:null,second});tag2.style.display=second?'inline-block':'none';if(second)$('qquip').textContent=line('second');
+   S.ask();if(!calm)replay($('opts'),'deal');return r}}
+ $('opts').addEventListener('click',e=>{if(e.target.closest('button'))pre=have()},true);
+ $('opts').addEventListener('click',e=>{const b=e.target.closest('button'),q=runQ[runQ.length-1];if(!b||!q||q.ok!=null)return;const ok=b.dataset.ok==='1';q.ok=ok;
+  if(ok){got.add(q.i);delete miss[q.i];S.sparkle();confetti(b,22,['#61ffce','#60eeff','#ffd65e','#ffffff'])}else{miss[q.i]=runN+2;S.buzz()}
+  LS.set('got',[...got]);LS.set('miss',miss);if(pre)gained(pre);pre=null});
+ const recap=el('details',{id:'recap'}),prog=el('details',{id:'prog'});
+ function buildRecap(){const list=runQ.filter(q=>q.ok!=null);if(!list.length){recap.style.display='none';return}recap.style.display='';
+  const right=list.filter(q=>q.ok).length,rows=list.slice().sort((a,b)=>a.ok-b.ok).map(q=>{const d=QS[q.i];return'<li class="'+(q.ok?'ok':'no')+'"><b>'+esc(d[2])+'</b><span>'+(q.ok?'You knew it: ':'Answer: ')+esc(d[3])+'</span><em>'+esc(d[5])+'</em></li>'}).join('');
+  recap.innerHTML='<summary>Questions this run · '+right+' of '+list.length+' right</summary><ul>'+rows+'</ul>'+(list.length>right?'<p class="small">Missed questions come back for a second look in a later run.</p>':'');recap.open=list.length<=3}
+ function buildProg(){const tot={},has={};QS.forEach((q,i)=>{tot[q[0]]=(tot[q[0]]||0)+1;if(got.has(i))has[q[0]]=(has[q[0]]||0)+1});
+  prog.innerHTML='<summary>Question bank · '+got.size+' of '+QS.length+' answered right</summary><div class="cats">'+Object.keys(CATS).map(c=>'<div><span>'+esc(CATS[c])+'</span><b>'+(has[c]||0)+'/'+tot[c]+'</b><i style="--p:'+((has[c]||0)/tot[c]).toFixed(3)+'"></i></div>').join('')+'</div>'}
+
+ // ---------- share a run: a picture with the score, plus a sentence and the link
+ const shareBtn=el('button',{class:'ghost',id:'share',type:'button'},'Share this run'),shareNote=el('p',{class:'small',id:'sharenote','aria-live':'polite'});
+ let card=null;const art=new Image();art.src='neon/orbit.webp';
+ function shareText(){const n=runQ.filter(q=>q.ok!=null),r=n.filter(q=>q.ok).length;return(pilot?pilot+' scored ':'I scored ')+score+' in Rocks & Reasons ('+levelName().toLowerCase()+', '+clock(flightT)+' in the air'+(n.length?', '+r+' of '+n.length+' questions right':'')+'). Can you beat it?'}
+ function drawCard(){const c=document.createElement('canvas'),g=c.getContext('2d'),Wc=c.width=1080,Hc=c.height=1080;g.fillStyle='#080922';g.fillRect(0,0,Wc,Hc);
+  if(art.naturalWidth){const w=Hc*art.width/art.height;g.globalAlpha=.6;g.drawImage(art,(Wc-w)*.8,0,w,Hc);g.globalAlpha=1}
+  const sh=g.createLinearGradient(0,0,0,Hc);sh.addColorStop(0,'rgba(8,9,34,.75)');sh.addColorStop(.45,'rgba(8,9,34,.25)');sh.addColorStop(1,'rgba(8,9,34,.92)');g.fillStyle=sh;g.fillRect(0,0,Wc,Hc);
+  const n=runQ.filter(q=>q.ok!=null),r=n.filter(q=>q.ok).length;g.textAlign='center';g.fillStyle='#ffffff';g.font='84px Fugaz,Impact,sans-serif';g.fillText('ROCKS & REASONS',Wc/2,150);
+  g.fillStyle='#60eeff';g.font='38px ui-monospace,Menlo,monospace';g.fillText((pilot?pilot.toUpperCase()+' · ':'')+'MISSION REPORT',Wc/2,225);
+  g.fillStyle='#ffffff';g.font='380px Fugaz,Impact,sans-serif';g.shadowColor='#ff6188';g.shadowBlur=50;g.fillText(String(score),Wc/2,640);g.shadowBlur=0;
+  g.fillStyle='#ffd65e';g.font='52px Fugaz,Impact,sans-serif';g.fillText(score===1?'POINT':'POINTS',Wc/2,725);
+  g.fillStyle='#e8ecff';g.font='40px ui-monospace,Menlo,monospace';g.fillText(levelName()+' · '+clock(flightT)+(n.length?' · '+r+'/'+n.length+' questions':''),Wc/2,835);
+  g.fillStyle='#b7c4e4';g.font='32px ui-monospace,Menlo,monospace';g.fillText(HOME.replace('https://','').replace(/\/$/,''),Wc/2,1000);
+  return new Promise(ok=>{try{c.toBlob(b=>ok(b),'image/png')}catch(e){ok(null)}})}
+ shareBtn.addEventListener('click',async e=>{e.stopPropagation();const text=shareText();
+  try{if(navigator.share){const f=card&&new File([card],'rocks-and-reasons-'+score+'.png',{type:'image/png'});
+    if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:text+' '+HOME});shareNote.textContent='Shared.';return}
+    await navigator.share({text,url:HOME});shareNote.textContent='Shared.';return}}catch(err){if(err&&err.name==='AbortError'){shareNote.textContent='';return}}
+  try{await navigator.clipboard.writeText(text+' '+HOME);shareNote.textContent='Copied. Paste it into a message.'}catch(err){shareNote.textContent=text+' '+HOME}});
+ $('again').insertAdjacentElement('afterend',shareBtn);shareBtn.insertAdjacentElement('afterend',shareNote);shareNote.insertAdjacentElement('afterend',recap);
+ function countUp(e,to){if(calm||!to||!e)return;const t0=performance.now(),d=Math.min(1100,350+to*18);const f=t=>{const k=Math.min(1,(t-t0)/d);if(state!=='over')return;e.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f);else e.textContent=to};e.textContent=0;requestAnimationFrame(f)}
+ {const g0=gameOver;gameOver=function(){const r=g0.apply(null,arguments);if(paused)closePause();buildRecap();shareNote.textContent='';card=null;drawCard().then(b=>{card=b});
+   const nb=$('otitle').textContent==='New best!';if(nb){S.best();setTimeout(()=>confetti($('otitle'),40,['#ffd65e','#ff6188','#60eeff','#ffffff']),250)}else S.over();
+   countUp($('os'),score);return r}}
+ {const s0=startRun;startRun=function(){const r=s0.apply(null,arguments);runN++;LS.set('runn',runN);runQ=[];secondN=0;combo=0;pops=[];rings=[];sparks=[];S.launch();voicePack();return r}}
+ {const s0=show;show=function(id){s0(id);if(id==='title'){if(window.rrUpdate){location.reload();return}buildProg()}}}
+ // title card: sound switches and bank progress under the buttons
+ {const t=$('title').querySelector('.card'),box=toggles();box.id='ttog';($('how')||$('go')).insertAdjacentElement('afterend',box);$('tstats').insertAdjacentElement('afterend',prog);buildProg();paint();hud()}
+ let meter=null;window.RR_DEBUG.plus={level(){if(!ensure())return null;if(!meter){meter=A.createAnalyser();meter.fftSize=4096;master.connect(meter)}const d=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(d);let pk=0,sq=0;for(const v of d){pk=Math.max(pk,Math.abs(v));sq+=v*v}return{peak:+pk.toFixed(3),rms:+Math.sqrt(sq/d.length).toFixed(4),state:A.state}},pref,get audio(){return{session:navigator.audioSession?navigator.audioSession.type:null,state:A?A.state:null,muted}},get paused(){return paused},openPause,closePause,get mus(){return{scene:MUS.scene,L:MUS.L,bpm:MUS.bpm,step:MUS.step,vol:MUS.vol,lp:MUS.lp,on:!!master}},get vo(){return{tok:VO.tok,talking:!!VO.src,cached:[...VO.buf.keys()]}},get runQ(){return runQ},get miss(){return miss},get got(){return[...got]},get fx(){return{pops:pops.length,rings:rings.length,sparks:sparks.length}},setRun(n){runN=n},card:()=>card,text:shareText,lines:()=>{const o={};for(const k in QL)o[k]=QL[k];return o}};
+ return{}})();
+// ==== PLUS END ====
+
 // Presentation only. Keep this bridge after all shipping UI and log wrappers.
 const arcade = createArcade(X, () => ({
  state, mode, W, H, u, tick, P, palI, flightT, level, period:LEVEL_SECONDS, ot:overtime()>0,
@@ -1335,7 +1643,10 @@ requestAnimationFrame(loop);hud();
 </script>
 <script>
 // Offline install: cache the game so it opens from the home screen without a connection.
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+// When a newer build takes over, show it straight away: reload if the title card is up, otherwise on the next return to it.
+if('serviceWorker' in navigator){var rrHad=!!navigator.serviceWorker.controller,rrDone=false;
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!rrHad||rrDone)return;rrDone=true;if(document.body.dataset.phase==='title')location.reload();else window.rrUpdate=true;});
+ window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){if(r.update)r.update().catch(function(){});}).catch(function(){});});}
 </script>
 </body>
 </html>

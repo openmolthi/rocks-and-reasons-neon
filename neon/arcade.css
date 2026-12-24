@@ -1,4 +1,4 @@
-@font-face{font-family:Fugaz;src:url(FugazOne.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Fugaz;src:url(FugazOne.woff2) format('woff2');font-display:swap}
 :root{--bg:#080922;--teal:#60eeff;--acc:#ff6188;--ink:#f4f7ff;--mute:#b7c4e4;--line:#414a80;--beam:#61f3ff;--title:Fugaz,Impact,sans-serif}
 svg{width:20px;height:20px;vertical-align:middle}
 button{transition:filter .2s,transform .18s}
