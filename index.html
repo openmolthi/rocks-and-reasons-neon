@@ -148,6 +148,7 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 <div class="rule"><i>5</i><span>Now and then a chaos mode takes over for 18 seconds: shoot rocks, break bricks, hop lanes or slash mites.</span></div>
 <div class="rule"><i>6</i><span>Fly through buoys: <b>?</b> asks a question, <b>★</b> drops an extra, the prism repaints space. Scrape past a rock for a close-shave point.</span></div>
 <button class="big" id="go">Launch</button>
+<label class="small">Voyage 3.0 · <input type="checkbox" id="radioOn"> Ship computer reactions</label>
 <p class="small" id="tstats"></p>
 <p class="small">Works in airplane mode. In Safari, tap Share, then Add to Home Screen, and open it once while online.</p>
 </div></div>
@@ -157,7 +158,9 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 <p class="qq" id="qquip"></p>
 <div class="q" id="qtext"></div>
 <div class="opts" id="opts"></div>
-<div class="res" id="qres"></div>
+<div><div class="res" id="qres"></div>
+<div id="stamp" class="small" aria-live="polite"></div>
+<button class="link" id="risk" style="display:none">Risk silver: next answer right wins gold, otherwise lose it</button></div>
 <div class="why" id="why"></div>
 <button class="big" id="qnext" style="display:none"></button>
 </div></div>
@@ -166,7 +169,7 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 <h2 id="otitle">Run over</h2>
 <p class="qq" id="oquip"></p>
 <div class="stats"><div><b id="os"></b><span>Score</span></div><div><b id="ob"></b><span>Best</span></div><div><b id="oq"></b><span>Right this run</span></div></div>
-<p class="small" id="ostats"></p>
+<div class="small" id="album"></div><p class="small" id="ostats"></p>
 <button class="big" id="again">Fly again</button>
 </div></div>
 
@@ -743,7 +746,44 @@ function checkpoint(n){
  if(n>earned()){LS.set('port',n);ports()}
  toast('L'+n+' · '+(earned()>=n?codes[n]:'Save unavailable'))
 }
-function startRun(port=1){effects={};deckPower=[];swapRace=Math.random()<.5;continued=port>1?port:0;flightT=(port-1)*12+(port===10 ? .01 : 0);level=Math.min(port,9);supplyAt=port*12;buoys=[];buoyT=8;streak=0;palNext=R(40,60);if(palI)setPal(0,true);rampT=0;score=0;rightRun=0;gates=[];parts=[];ship={y:50,vy:0,a:0};inv=0;lives=0;starN=0;items={bomb:0,shield:0,slow:0};slowT=0;shieldT=0;nextQ=5;toastT=0;mode=null;modeOrder=[];nextChaos=15;if(continued)resupply();readyMsg=continued?'Continue '+port+' · unranked':'Tap to fly';state='ready';show(null);hud();quip('start')}
+let stamp='',album=LS.get('album',null)||{silver:0,gold:0};
+$('radioOn').checked=LS.get('radio',true);
+$('radioOn').onchange=()=>LS.set('radio',$('radioOn').checked);
+function tally(kind,delta){
+ album[kind]+=delta;
+ LS.set('album',album);
+}
+$('risk').onclick=()=>{
+ if(stamp!=='silver'||practice||continued)return;
+ tally('silver',-1);
+ stamp='risk';
+ $('risk').style.display='none';
+ $('stamp').textContent='Silver at stake. Next answer right → gold.';
+};
+function stampAnswer(ok){
+ if(practice||continued)return;
+ if(stamp==='risk'){
+   stamp=ok?'gold':'lost';
+   if(ok)tally('gold',1);
+   $('stamp').textContent=ok?'Double or nothing: gold stamp won!':'Bet lost. Silver stamp gone.';
+ }else if(!stamp&&ok){
+   stamp='silver';tally('silver',1);
+   $('stamp').textContent='Silver stamp earned. Keep flying to bank it.';
+   $('risk').style.display='block';
+ }
+}
+function debrief(why){
+ if(practice||continued)return;
+ $('album').textContent=(stamp==='risk'?'Run ended before gold. Silver lost. ':'')+'Stamp book · '+album.silver+' silver · '+album.gold+' gold';
+ if(!$('radioOn').checked||why==='ended by player')return;
+ const n=items.bomb?LS.get('cargo',0)+1:0;
+ LS.set('cargo',n);
+ const msg=n===2?'Two flights home with bombs aboard. What are you saving them for?':
+ n===4?'The bombs have applied for frequent flyer miles.':
+ rightRun>=5&&!LS.get('scholar',false)?'Five right. I’ve cancelled your tutoring.':'';
+ if(msg){$('oquip').textContent='CPU: '+msg;if(n!==2&&n!==4)LS.set('scholar',true)}
+}
+function startRun(port=1){stamp='';$('album').textContent='';effects={};deckPower=[];swapRace=Math.random()<.5;continued=port>1?port:0;flightT=(port-1)*12+(port===10 ? .01 : 0);level=Math.min(port,9);supplyAt=port*12;buoys=[];buoyT=8;streak=0;palNext=R(40,60);if(palI)setPal(0,true);rampT=0;score=0;rightRun=0;gates=[];parts=[];ship={y:50,vy:0,a:0};inv=0;lives=0;starN=0;items={bomb:0,shield:0,slow:0};slowT=0;shieldT=0;nextQ=5;toastT=0;mode=null;modeOrder=[];nextChaos=15;if(continued)resupply();readyMsg=continued?'Continue '+port+' · unranked':'Tap to fly';state='ready';show(null);hud();quip('start')}
 function hud(){$('sc').textContent=state==='title'?'':score;$('best').textContent=best?'Best '+best:'';
  $('bar').classList.toggle('on',state==='play'||state==='ready'||state==='crash'||state==='ease');
  if(state==='title'||state==='over')$('quip').classList.remove('on');
@@ -778,6 +818,7 @@ function pickQ(){const wantHard=Math.random()<.3+Math.min(score,30)/100;
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])}
 function askQ(mode){qMode=mode||'crash';const i=pickQ(),q=QS[i];curQ=q;const opts=[q[3],...q[4]].map((t,k)=>({t,ok:k===0})).sort(()=>Math.random()-.5);
  $('qcat').textContent=CATS[q[0]];$('qhard').style.display=q[1]===2?'inline-block':'none';$('qtext').textContent=q[2];
+ $('risk').style.display='none';$('stamp').textContent=!practice&&!continued&&stamp==='risk'?'Silver at stake · correct wins gold':'';
  cardQuip('qquip',qBuoy?'bq':qMode==='bonus'?'ask':'cask');qBuoy=false;
  $('opts').innerHTML=opts.map((o,k)=>'<button data-ok="'+(o.ok?1:0)+'">'+esc(o.t)+'</button>').join('');
  $('qres').textContent=qMode==='bonus'?'Bonus question: answer right to earn an extra.':lives?'Second chance: answer right to keep flying. A wrong answer costs a spare life.':'Second chance: answer right to keep flying.';$('why').classList.remove('on');$('qnext').style.display='none';
@@ -788,7 +829,7 @@ $('opts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
  life.a++;if(ok)life.r++;LS.set('life',life);
  const hard=curQ[1]===2,plus=hard?', plus 5 bonus points':'';let msg;
  if(ok){rightRun++;streak++;if(hard)score+=5;SFX.right()}else{streak=0;SFX.wrong()}
- cardQuip('qquip',ok?'right':'wrong');
+ stampAnswer(ok);cardQuip('qquip',ok?'right':'wrong');
  if(qMode==='bonus'){qAct='resume';msg=ok?'Right! You earned '+reward()+plus+'.':'Not this time, so no extra. Keep going.'}
  else if(ok){qAct='revive';msg='Right! Extra life'+plus+'.'}
  else if(lives>0){lives--;qAct='revive';msg='Not quite, but a spare life saves you.'}
@@ -1141,7 +1182,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='voyage-2.2',KEY='voyage_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='voyage-3.0',KEY='voyage_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -1184,7 +1225,7 @@ const LOG=(()=>{
  wrap(()=>endChaos,f=>endChaos=f,(f,a)=>{if(chaos)ev('Chaos mode ended',{chaos_mode:MODES[chaos.m][0],ended_by:chaosEnd,points_gained:score-chaos.s,seconds:n1((Date.now()-chaos.t)/1000),play_seconds:n1(M&&M.t||0),score});chaos=null;return f.apply(null,a)});
  wrap(()=>revive,f=>revive=f,(f,a)=>{ev(lastOk===false||overtime()>0?'Spare life used':'Revived by right answer',{score,spare_lives:lives});return f.apply(null,a)});
  wrap(()=>resume,f=>resume=f,(f,a)=>{const r=f.apply(null,a);ev('Flight resumed',{score});lastTap=lastGate=Date.now();return r});
- wrap(()=>gameOver,f=>gameOver=f,(f,a)=>{const b0=best,r=f.apply(null,a),lastEv=cur&&cur.e.length?cur.e[cur.e.length-1][1]:'',why=quitFlag?'ended by player':lastEv==='Crash'?'crash in overtime':lastOk===false?'wrong answer':'run over';quitFlag=false;close(why,!continued&&score>b0);return r});
+ wrap(()=>gameOver,f=>gameOver=f,(f,a)=>{const b0=best,r=f.apply(null,a),lastEv=cur&&cur.e.length?cur.e[cur.e.length-1][1]:'',why=quitFlag?'ended by player':lastEv==='Crash'?'crash in overtime':lastOk===false?'wrong answer':'run over';debrief(why);quitFlag=false;close(why,!continued&&score>b0);return r});
  // gates are scored inside the main update, so they are picked up here once per frame
  function tick(){if(!cur||state!=='play'||mode)return;for(const g of gates)if(g.passed&&!g.lg){g.lg=1;const now=Date.now();
   ev('Gate passed',{gate_number:cur.c.gates_passed+1,score,height:alt(),gap_offset:n1(g.gy-ship.y),clearance:g.minc===undefined?'':n1(g.minc),close_shave:!!(g.minc<1.5&&g.fair),taps_for_gate:gateTaps,seconds_for_gate:n1((now-lastGate)/1000),speed:n1(speed())});lastGate=now;gateTaps=0}}
