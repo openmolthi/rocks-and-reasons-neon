@@ -640,7 +640,7 @@ function randPal(){let i;do i=1+Math.floor(Math.random()*(PALS.length-1));while(
 const BUOY={q:28,gift:46,prism:26};
 function makeBuoy(g){let t=Math.random()*100,k='gift';for(const b in BUOY){if((t-=BUOY[b])<0){k=b;break}}if(k==='q'&&!bonusQuiz())k='gift';buoys.push({k,x:g.x+spacing()*.5,y:Math.max(16,Math.min(88,g.gy+R(-4,4))),ph:R(0,6.28)})}
 function grabBuoy(b){burst(b.x,b.y,14,b.k==='q'?'#3fd0c0':b.k==='gift'?'#ffd166':'#ff6b9d');
- if(b.k==='prism'){randPal();return}
+ if(b.k==='prism'){randPal();toast(charge());SFX.right();return}
  if(b.k==='gift'){reward();toast({star:'+1 star',life:'Third star: +1 life',bomb:'+1 bomb',shield:'+1 shield',slow:'+1 slow-mo'}[lastR]);SFX.right();quip('gift');hud();return}
  qBuoy=true;softAsk('bonus')}
 let qBuoy=false;
@@ -679,7 +679,48 @@ const shipX=()=>Math.min(Wu*.3,32);
 const speed=()=>levelSpeed()*(slowT>0?.55:1);
 const spacing=()=>levelSpacing();
 
-let continued=0,rescue=false,supplyAt=12;
+const realms=['Lagoon','Ember','Prism'],inks=['#41ffe2','#ff974d','#cf92ff'];
+const realm=()=>Math.floor((level-1)/3);
+let effects={},deckPower=[],swapRace=false;
+function charge(){
+ if(!deckPower.length)deckPower=['Tractor','Bounce','Double'];
+ const k=deckPower.splice(Math.floor(Math.random()*deckPower.length),1)[0];
+ effects[k]=10;
+ return {Tractor:'Tractor · pulls gifts',Bounce:'Bounce · safe floor',Double:'Double · 2× gates'}[k]
+}
+const strip=document.createElement('div');
+strip.style.cssText='position:fixed;z-index:5;top:calc(60px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#090b20dc;border-radius:9px;padding:3px 8px;font:bold 11px system-ui;white-space:nowrap;pointer-events:none';
+document.body.append(strip);
+function horizon(){
+ strip.hidden=!!mode||!!practice||state!=='play';
+ if(!strip.hidden){
+  const label=[realms[realm()],...Object.keys(effects).map(k=>k+' '+Math.ceil(effects[k]))].join(' · ');
+  if(strip.textContent!==label){strip.textContent=label;strip.style.color=inks[realm()]}
+ }
+ if(mode||practice||state==='title')return;
+ const i=realm(),ink=inks[i];
+ X.save();
+ const fog=X.createLinearGradient(0,0,0,H);
+ fog.addColorStop(0,ink+'42');fog.addColorStop(.5,ink+'08');fog.addColorStop(1,ink+'55');
+ X.fillStyle=fog;X.fillRect(0,0,W,H);
+ X.strokeStyle=X.fillStyle=ink;X.globalAlpha=.32;X.lineWidth=Math.max(1,u*.22);
+ for(let j=0;j<16;j++){
+  X.beginPath();
+  if(i===0){
+   for(let x=0;x<=W+8;x+=8)X.lineTo(x,H*(.79+j*.016+.032*Math.sin(x/u*.18+j*.34+tick)));
+  }else if(i===1){
+   const x=W*.73,y=H*.29,r=u*15,a=(j-7.5)*r/8,b=Math.sqrt(r*r-a*a);
+   X.fillRect(x-b,y+a,b*2,r*.085);
+  }else{
+   const x=W*.68,y=H*.35,r=u*(3+j*1.1);
+   for(let k=0;k<=6;k++){const a=k*Math.PI/3+j*.05+tick*.08;X.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}
+  }
+  X.stroke()
+ }
+ if(effects.Bounce)X.fillRect(0,H-u,W,u);
+ X.restore()
+}
+let continued=0,supplyAt=12;
 const codes=['','','NOVA','LYRA','DUST','VEGA','RING','WARP','ECHO','STAR','MOON'];
 const earned=()=>Math.min(10,Math.max(1,LS.get('port',1)|0));
 const dock=document.createElement('div');
@@ -696,13 +737,13 @@ function ports(){
  b.onclick=e=>{e.stopPropagation();action()};dock.append(b)
  }}
 ports();
-function resupply(){rescue=true;items.shield=Math.max(1,items.shield);buoyT=1;hud()}
+function resupply(){charge();buoyT=1;hud()}
 function checkpoint(n){
  if(practice)return;
  if(n>earned()){LS.set('port',n);ports()}
- toast('L'+n+' · '+(earned()>=n?codes[n]:'Save unavailable')+(rescue?' · Rescue armed':''))
+ toast('L'+n+' · '+(earned()>=n?codes[n]:'Save unavailable'))
 }
-function startRun(port=1){continued=port>1?port:0;rescue=false;flightT=(port-1)*12+(port===10 ? .01 : 0);level=Math.min(port,9);supplyAt=port*12;buoys=[];buoyT=8;streak=0;palNext=R(40,60);if(palI)setPal(0,true);rampT=0;score=0;rightRun=0;gates=[];parts=[];ship={y:50,vy:0,a:0};inv=0;lives=0;starN=0;items={bomb:0,shield:0,slow:0};slowT=0;shieldT=0;nextQ=5;toastT=0;mode=null;modeOrder=[];nextChaos=15;if(continued)resupply();readyMsg=continued?'Continue '+port+' · unranked':'Tap to fly';state='ready';show(null);hud();quip('start')}
+function startRun(port=1){effects={};deckPower=[];swapRace=Math.random()<.5;continued=port>1?port:0;flightT=(port-1)*12+(port===10 ? .01 : 0);level=Math.min(port,9);supplyAt=port*12;buoys=[];buoyT=8;streak=0;palNext=R(40,60);if(palI)setPal(0,true);rampT=0;score=0;rightRun=0;gates=[];parts=[];ship={y:50,vy:0,a:0};inv=0;lives=0;starN=0;items={bomb:0,shield:0,slow:0};slowT=0;shieldT=0;nextQ=5;toastT=0;mode=null;modeOrder=[];nextChaos=15;if(continued)resupply();readyMsg=continued?'Continue '+port+' · unranked':'Tap to fly';state='ready';show(null);hud();quip('start')}
 function hud(){$('sc').textContent=state==='title'?'':score;$('best').textContent=best?'Best '+best:'';
  $('bar').classList.toggle('on',state==='play'||state==='ready'||state==='crash'||state==='ease');
  if(state==='title'||state==='over')$('quip').classList.remove('on');
@@ -856,7 +897,8 @@ function update(dt){tick+=dt;const sp=(state==='play'?speed()*(mode?1:ramp()):st
  if(state==='ease'){easeT+=dt;const k=Math.max(0,1-easeT/EASE),sdt=dt*k*k,v=speed();ship.vy*=Math.pow(.04,dt);ship.y=Math.max(4,Math.min(96,ship.y+ship.vy*sdt));ship.a*=Math.pow(.1,dt);for(const g of gates){g.x-=v*sdt;for(const r of g.rocks)r.rot+=r.spin*sdt}for(const b of buoys)b.x-=v*sdt;if(easeT>=EASE)askQ(qPend);return}
  if(state!=='play')return;
  if(mode){modeT-=dt;updateMode(dt);if(state==='play'&&modeT<=0)endChaos();return}
- if(rampT<1)rampT=Math.min(1,rampT+dt*1.3);tickLevel(dt);
+ if(rampT<1)rampT=Math.min(1,rampT+dt*1.3);for(const k in effects)if((effects[k]-=dt)<=0)delete effects[k];
+ tickLevel(dt);
  quipT-=dt;if(quipT<=0)quip('idle');
  if(palI){palT-=dt;if(palT<=0){setPal(0,true);flashT=.35}}else{palNext-=dt;if(palNext<=0){palNext=R(45,70);randPal()}}
  ship.vy+=180*dt;ship.y+=ship.vy*dt;if(ship.y<2){ship.y=2;ship.vy=Math.max(ship.vy,0)}
@@ -866,11 +908,11 @@ function update(dt){tick+=dt;const sp=(state==='play'?speed()*(mode?1:ramp()):st
  gates=gates.filter(g=>g.x>-20);
  const lastX=gates.length?gates[gates.length-1].x:shipX()+20;if(!gates.length)gates.push(makeGate(Wu+6));else if(lastX<Wu+10-spacing()){const ng=makeGate(Math.max(lastX+spacing(),Wu+12));gates.push(ng);if(buoyT<=0&&score>=2){buoyT=level>=5?R(4,6):R(6,9);makeBuoy(ng)}}
  const sx=shipX();
- for(const g of gates){if(!g.passed&&g.x+CW/2<sx){g.passed=true;score++;SFX.point();if(g.minc<1.5&&g.fair){score++;toast('Close shave +1');quip('shave',true);tone(1200,.12,'triangle',.06,1800,.1)}hud()}}
- for(const b of buoys){const dx=b.x-sx,dy=b.y+Math.sin(tick*2.2+b.ph)*1.6-ship.y;if(dx*dx+dy*dy<4.6*4.6){buoys=buoys.filter(o=>o!==b);grabBuoy(b);if(state!=='play')return;break}}
+ for(const g of gates){if(!g.passed&&g.x+CW/2<sx){g.passed=true;score+=effects.Double?2:1;SFX.point();if(g.minc<1.5&&g.fair){score++;toast('Close shave +1');quip('shave',true);tone(1200,.12,'triangle',.06,1800,.1)}hud()}}
+ for(const b of buoys){if(effects.Tractor&&b.k!=='q'&&Math.abs(b.x-sx)<20)b.y+=(ship.y-b.y)*Math.min(1,dt*18);const dx=b.x-sx,dy=b.y+Math.sin(tick*2.2+b.ph)*1.6-ship.y;if(dx*dx+dy*dy<4.6*4.6){buoys=buoys.filter(o=>o!==b);grabBuoy(b);if(state!=='play')return;break}}
  if(score>=nextQ){nextQ=(Math.floor(score/5)+1)*5;if(bonusQuiz())return softAsk('bonus')}
  if(score>=nextChaos)return startChaos();
- if(shieldT>0&&ship.y>99){ship.y=99;ship.vy=-40}
+ if((shieldT>0||effects.Bounce)&&ship.y>99){ship.y=99;ship.vy=-40}
  const fair=inv<=0&&shieldT<=0&&slowT<=0;
  for(const g of gates){if(Math.abs(g.x-sx)>14)continue;if(g.minc===undefined){g.minc=99;g.fair=true}if(!fair)g.fair=false;for(const r of g.rocks){const dx=g.x+r.dx-sx,dy=r.y-ship.y,rr=r.r*.86+2.1,d=Math.hypot(dx,dy)-rr;if(d<g.minc)g.minc=d}}
  if(inv<=0&&shieldT<=0){if(ship.y>101)return crash();
@@ -881,7 +923,7 @@ function draw(){if(FX.on)X.clearRect(0,0,W,H);else{X.fillStyle=P.bg;X.fillRect(0
  // nebula glow
  const gr=X.createRadialGradient(W*.8,H*.25,0,W*.8,H*.25,H*.6);gr.addColorStop(0,'rgba('+P.glow+','+(P.light?.22:.12)+')');gr.addColorStop(1,'rgba('+P.glow+',0)');X.fillStyle=gr;X.fillRect(0,0,W,H);
  for(const s of stars){X.globalAlpha=.35+s.z*1.3;X.fillStyle=P.star;X.beginPath();X.arc(s.x*u,s.y*u,Math.max(.6,s.s*u*s.z*1.6),0,6.28);X.fill()}X.globalAlpha=1}
- if(!arcade.sky())drawPlanet();
+ if(!arcade.sky())drawPlanet();horizon();
  if(mode)drawMode();else{for(const g of gates)for(const r of g.rocks)drawRock((g.x+r.dx)*u,r.y*u,r.r*u,r);for(const b of buoys)drawBuoy(b)}
  for(const p of parts){X.globalAlpha=Math.max(0,p.l);X.fillStyle=p.c;X.fillRect(p.x*u-1.5,p.y*u-1.5,3,3)}X.globalAlpha=1;FX.drawParts();BOMB.draw();
  if(!mode&&state!=='title'&&shipVis())drawShip(shipX()*u,ship.y*u,ship.a)
@@ -895,7 +937,7 @@ function draw(){if(FX.on)X.clearRect(0,0,W,H);else{X.fillStyle=P.bg;X.fillRect(0
  if(flashT>0&&!FX.on){X.fillStyle='rgba('+P.glow+','+(flashT*.7)+')';X.fillRect(0,0,W,H)}}
 // ==== DIFFICULTY BEGIN ==== (levels by flight time, like a falling-block game. Source: src/difficulty.js)
 // Difficulty no longer follows the score. It follows the seconds actually spent flying (quiz cards, pauses and
-// chaos modes do not count). ✦ auto-rescues one flight crash. Shield and rescue refill every 12s. Nine levels of 12 seconds each; after level 9 comes overtime, where speed keeps
+// chaos modes do not count). No automatic rescue and no free shields. Nine levels of 12 seconds each; after level 9 comes overtime, where speed keeps
 // rising and the gaps keep closing until nobody can survive. In overtime there is no second-chance question: a crash
 // costs a spare life, and with none left it ends the run (since 2026-12-25a; before, spare lives did not count). A run is therefore measured in points and seconds.
 let flightT=0,level=1;
@@ -908,23 +950,24 @@ const overtime=()=>Math.max(0,flightT-LEVEL_SECONDS*9);
 // one, the only question left is the second chance after a crash.
 const QUIZ_UNTIL_LEVEL=4;
 const bonusQuiz=()=>level<=QUIZ_UNTIL_LEVEL&&overtime()<=0;
-function levelSpeed(){return LEVEL_SPEED[level-1]+Math.min(6,overtime()*.1)}
-function levelGap(){return Math.max(21,LEVEL_GAP[level-1]-overtime()*.04)}
+function levelSpeed(){return LEVEL_SPEED[level-1]+overtime()*1.5}
+function levelGap(){return Math.max(15,LEVEL_GAP[level-1]-overtime()*.25)}
 function levelSpacing(){return LEVEL_SPACING[level-1]}
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const levelName=()=>overtime()>0?'Overtime':'Level '+level;
 const lvlEl=document.createElement('div');lvlEl.id='lvl';document.getElementById('hud').appendChild(lvlEl);
 let lvlShown='';
-function showLevel(){const on=state==='play'||state==='ready'||state==='ease'||state==='crash',t=on?(rescue?'✦ ':'')+levelName()+' · '+clock(flightT):'';if(t!==lvlShown){lvlShown=t;lvlEl.textContent=t}}
+function showLevel(){const on=state==='play'||state==='ready'||state==='ease'||state==='crash',t=on?levelName()+' · '+clock(flightT):'';if(t!==lvlShown){lvlShown=t;lvlEl.textContent=t}}
 // called once per frame of normal flight
-function tickLevel(dt){const was=overtime()>0;flightT+=dt;if(!practice&&flightT>=supplyAt){supplyAt+=12;resupply()}const nl=Math.min(9,1+Math.floor(flightT/LEVEL_SECONDS));
+function tickLevel(dt){const was=overtime()>0;flightT+=dt;
+ if(!practice&&flightT>=supplyAt){supplyAt+=12;resupply()}const nl=Math.min(9,1+Math.floor(flightT/LEVEL_SECONDS));
  if(nl>level){level=nl;checkpoint(level);tone(660,.12,'square',.06,990);tone(990,.16,'square',.05,1320,.1);flashT=.22}
  else if(!was&&overtime()>0){checkpoint(10);tone(220,.5,'sawtooth',.07,110);flashT=.4}
  showLevel()}
 {const h0=hud;hud=function(){h0();showLevel()};
  const note=document.createElement('p');note.className='small';note.id='otime';document.getElementById('again').insertAdjacentElement('beforebegin',note);
  const g0=gameOver;gameOver=function(){g0();note.textContent='Flight time '+clock(flightT)+' · reached '+levelName().toLowerCase()+'.'}}
-{const p=document.createElement('div');p.className='rule';p.innerHTML='<i>7</i><span>✦ auto-rescues one flight crash. Shield and rescue refill every 12s. Nine levels of 12 flying seconds each, then overtime: faster, tighter, and no more questions. Each crash costs a spare life; with none left, the crash ends the run. You are measured in points and seconds.</span>';document.getElementById('go').insertAdjacentElement('beforebegin',p)}
+{const p=document.createElement('div');p.className='rule';p.innerHTML='<i>7</i><span>Every supply and pink prism gives 10 flight seconds of Tractor (pull gifts), Bounce (safe floor) or Double (2× gate points). No automatic rescue and no free shields. Nine levels of 12 flying seconds each, then overtime: faster, tighter, and no more questions. Each crash costs a spare life; with none left, the crash ends the run. You are measured in points and seconds.</span>';document.getElementById('go').insertAdjacentElement('beforebegin',p)}
 // ==== DIFFICULTY END ====
 
 // ==== SPRITES BEGIN ==== (planet, rocks, ship and buoy artwork. Source: src/sprites.js)
@@ -1098,7 +1141,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='voyage-1.0',KEY='voyage_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='voyage-2.2',KEY='voyage_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -1453,6 +1496,17 @@ const PLUS=(()=>{
  function reese(t,m,d){for(const c of[-11,11]){const o=A.createOscillator(),g=A.createGain();o.type='sawtooth';o.frequency.value=mtof(m);o.detune.value=c;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.05,t+.02);g.gain.setValueAtTime(.05,t+d*.8);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(bassLP);o.start(t);o.stop(t+d+.03)}osc(t,mtof(m),d,'sine',.085,musBus,.02)}
  function pad(t,root,third,d,v){for(const k of[0,third,7])for(const c of[-5,5]){const o=A.createOscillator(),g=A.createGain();o.type='sawtooth';o.frequency.value=mtof(root+k);o.detune.value=c;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.014*(v||1),t+d*.25);g.gain.linearRampToValueAtTime(.0001,t+d*1.05);o.connect(g);g.connect(padLP);o.start(t);o.stop(t+d*1.1)}}
  function step(dk,n,t){const sc=dk.scene,L=dk.L,s=n%16,bar=n>>4,spb=60/dk.bpm/4;
+  if(sc==='chill'||sc==='chip'||sc==='dnb'){
+   const i=sc==='chill'?0:sc==='chip'?1:2;
+   const root=[[50,45,48,43],[45,48,41,43],[42,49,47,45]][i][bar%4];
+   const note=[{0:7,3:14,6:12,10:4,14:9},{0:0,2:7,4:12,7:15,9:10,12:7,13:3},{0:12,3:7,5:14,6:15,8:19,11:14,14:10}][i][s];
+   if(note!=null)chip(t,root+12+note,spb*(i===0?2.8:1.35),.026,[.5,.25,.125][i],1);
+   if(i===0&&s===0)pad(t,root,4,spb*16,.9);
+   if(s%4===0||s===11)tri(t,root-12+(s===11?7:0),spb*2,.105);
+   if(!s||s===[10,8,9][i])kick(t,.7);
+   if(i&&s%8===4)hit(t,.08,2100,'bandpass',.045,1);
+   if(i===2&&s%2===0)hit(t,.02,9000,'highpass',.015);
+   return}
   if(FLAV[sc]==='chill'){ // slow, swung, soft: seventh chords, triangle bass, a quiet pulse arpeggio with echo, light drums
    const ch=PROG.chill[bar%4],root=ch[0],T=ch[1]?[0,3,7,10]:[0,4,7,11],sw=s%2?spb*.3:0,q=sc==='over'||sc==='quiz'?.75:1;
    if(s===0)pad(t,root,T[1],spb*16,1.3);
@@ -1611,7 +1665,7 @@ const PLUS=(()=>{
     if(b.sh>0&&shieldT<=0)S.shieldOff();else if(shieldT>0&&shieldT<1.6&&Math.ceil(b.sh*2)!==Math.ceil(shieldT*2))S.warn();
     if(b.sl>0&&slowT<=0)S.slowOff();
     if(mode&&mode!=='retro'&&modeT>0&&modeT<3.05&&Math.ceil(b.mt)!==Math.ceil(modeT))S.warn();
-    if(!mode&&!hints.buoy)for(const o of buoys)if(o.x<Wu-6){hint('buoy','Buoys: fly through ? for a question, ★ for an extra, the prism to repaint space.');break}}
+    if(!mode&&!hints.buoy)for(const o of buoys)if(o.x<Wu-6){hint('buoy','Buoys: fly through ? for a question, ★ for an extra, a prism for a 10s power.');break}}
    if(b.state==='quiz'&&state==='ready'&&qAct==='revive'){S.revive();ring(sx,sy,'#61ffce',14,.7)}
    musicSync()}}
  {const c0=crash;crash=function(){const r=c0.apply(null,arguments);combo=0;nz(.7,1200,.7,.22,'lowpass',80);tone(90,.5,'sine',.22,35);S.debris();if(!calm)replay(flash,'hit');const[sx,sy]=shipPos();ring(sx,sy,'#ff6188',16,.6);return r}}
@@ -1777,7 +1831,7 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
   const[x,y]=trail(M.p,k,COL[0]);if(M.b>.1&&!FX.calm){const g=X.createRadialGradient(x,y,0,x,y,M.c*2.4);g.addColorStop(0,'rgba(255,255,255,'+(.75*M.b)+')');g.addColorStop(.4,'rgba(89,239,255,'+(.4*M.b)+')');g.addColorStop(1,'rgba(89,239,255,0)');X.fillStyle=g;X.beginPath();X.arc(x,y,M.c*2.4,0,6.283);X.fill()}if(shipVis()){const s=M.c*2.6/(7.6*u);X.save();X.translate(x,y);X.scale(s,s);drawShip(0,0,(M.p.d-1)*Math.PI/2);X.restore()}}
  const turn=t=>{if(mode!=='trail'||state!=='play')return;if(M.p.q.length<2)M.p.q.push(t);tapSide=t;tapT=.18;tone(t<0?520:660,.05,'triangle',.06)};
  {const s0=startChaos,u0=updateMode,d0=drawMode,h0=drawModeHud,t0=modeTap,p0=shipPos,r0=startRun,i0=useItem;
-  startChaos=function(){rounds++;const retro=!retroDone&&score>=RETRO_AT;if(rounds%5===2)due=true;if(!retro&&(force||due)){force=due=false;modeOrder.push('trail')}
+  startChaos=function(){rounds++;const retro=!retroDone&&score>=RETRO_AT;if(rounds%5===(swapRace?3:2))due=true;if(!retro&&(force||due)){force=due=false;modeOrder.push('trail')}
    const r=s0();if(mode==='trail'){init();readyMsg=''}return r};
   updateMode=function(dt){return mode==='trail'?tUpdate(dt):u0(dt)};
   drawMode=function(){return mode==='trail'?tDraw():d0()};
@@ -1904,7 +1958,7 @@ Object.defineProperty(MODES,'rift',{value:['Rift Run','Fly the trench. Change la
   X.fillStyle='#e8ecff';lines.forEach((l,i)=>X.fillText(l,W/2,y+i*f*1.35));
   X.font='700 '+Math.round(f*1.25)+'px '+MONO;X.globalAlpha=FX.calm?1:.85+.15*Math.sin(tick*5);X.fillText('Tap to start',W/2,y+(lines.length+.6)*f*1.35);X.globalAlpha=1}
  {const s0=startChaos,u0=updateMode,d0=drawMode,h0=drawModeHud,t0=modeTap,p0=shipPos,r0=startRun,i0=useItem;
-  startChaos=function(){rounds++;const retro=!retroDone&&score>=RETRO_AT;if(rounds%5===3)due=true;if(!retro&&(force||due)){force=due=false;modeOrder.push('rift')}const r=s0();if(mode==='rift'){init();readyMsg=''}return r};
+  startChaos=function(){rounds++;const retro=!retroDone&&score>=RETRO_AT;if(rounds%5===(swapRace?2:3))due=true;if(!retro&&(force||due)){force=due=false;modeOrder.push('rift')}const r=s0();if(mode==='rift'){init();readyMsg=''}return r};
   updateMode=function(dt){return mode==='rift'?rUpdate(dt):u0(dt)};
   drawMode=function(){return mode==='rift'?rDraw():d0()};
   drawModeHud=function(){return mode==='rift'?rHud():h0()};
@@ -1985,7 +2039,7 @@ let bossOutcome='',bossLite=false,bossPractice=null;
  function box(){const top=Math.ceil($('hud').getBoundingClientRect().bottom)+2,barTop=$('bar').getBoundingClientRect().top||H-70,bot=Math.floor(Math.min(H-8,barTop-8));return{ax:8,ay:top,aw:W-16,ah:Math.max(120,bot-top)}}
  // everything is kept in field shares: x runs from the ship's side (0) to the boss's side (1), y runs across
  function refit(){Object.assign(M,box());M.up=M.aw<M.ah*1.25;M.W=W;M.H=H}
- function init(i){const c=CFG[i],look=LOOKS[i][pick[i]];M={i,c,look,W,H,t:0,ph:'enter',pt:0,sx:SX,txa:SX,y:.5,ty:.5,hull:3,shots:[],blasts:[],cool:0,charge:0,bul:[],drn:[],laser:null,shotT:3.2,laserT:c.laser+2,drnT:c.drones+2,fired:0,blasted:0,lastBlast:0,fx:[],rings:[],kick:0,flashT:0,beat:1,sw:0,recoil:0,volley:0,exq:null,
+ function init(i){const c=CFG[i],look=LOOKS[i][pick[i]];M={i,c,look,W,H,t:0,ph:'enter',pt:0,sx:SX,txa:SX,y:.5,ty:.5,hull:3,shots:[],blasts:[],cool:0,charge:0,bul:[],drn:[],laser:null,shotT:3.2,laserT:c.laser+2+(practice?0:R(0,4)),drnT:c.drones+2+(practice?0:R(0,4)),fired:0,blasted:0,lastBlast:0,fx:[],rings:[],kick:0,flashT:0,beat:1,sw:0,recoil:0,volley:0,exq:null,
    cores:look.cores.map(p=>({p,hp:c.coreHP,hit:0})),heart:{p:look.heart,hp:c.heartHP,hit:0},s0:score,t0:Date.now(),stars:Array.from({length:26},()=>[rnd(),rnd(),.4+rnd()])};
   refit();art(i,pick[i]);down=false;stick.id=null;fireId=null;for(const k in keys)delete keys[k]}
  const LA=()=>M.up?M.ah:M.aw,LC=()=>M.up?M.aw:M.ah;                       // pixel length along the flight line, and across it
@@ -2276,7 +2330,7 @@ var practice=null;   // `var` on purpose: blocks earlier in this script read it 
  opener.addEventListener('click',e=>{e.stopPropagation();au();if(state==='title')openMenu()});
  RR_DEBUG.practice=()=>({on:!!practice,id:practice?practice.id:'',name:practice?practice.name:'',menu:pc.classList.contains('on'),note:$('prnote').textContent,last,kit:KIT,rounds:ROUNDS.slice()})}
 // ==== PRACTICE END ====
-{const hit=crash;crash=function(){if(rescue&&!practice&&!mode){rescue=false;shieldT=3;ship.y=50;ship.vy=0;toast('Rescue pulse · 3s');hud();return}return hit.apply(null,arguments)}}
+
 
 // Presentation only. Keep this bridge after all shipping UI and log wrappers.
 const arcade = createArcade(X, () => ({
