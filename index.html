@@ -1079,7 +1079,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='2026-12-25b',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='2026-12-25c',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -2041,6 +2041,66 @@ Object.defineProperty(MODES,'boss',{value:['Boss level','Touch where the ship sh
  RR_DEBUG.boss=()=>mode==='boss'&&M.ax!=null?{n:M.i+1,name:M.c.name,ph:M.ph,t:M.t,hull:M.hull,y:M.y,hp:total(),full:full(),open:open(),box:[M.ax,M.ay,M.aw,M.ah],targets:targets().map(t=>[t.x,t.y,t.o.hp]),fired:M.fired,blasted:M.blasted,lastBlast:M.lastBlast,charge:M.charge,power:power(),bullets:M.bul.length,laser:!!M.laser,drones:M.drn.length}:null;
  RR_DEBUG.bossAuto=v=>{auto=!!v};RR_DEBUG.bossHit=()=>{if(mode==='boss'){inv=0;shieldT=0;hurt()}};RR_DEBUG.bossKill=()=>{if(mode==='boss'&&M.ph==='fight'){for(const c of M.cores)c.hp=0;M.heart.hp=1;hit(targets()[0],1)}};RR_DEBUG.bossDone=()=>done.slice();RR_DEBUG.bossCalm=()=>{if(mode==='boss'){M.shotT=M.laserT=M.drnT=1e9;clear()}}}
 // ==== BOSS END ====
+// ==== EPIC BEGIN ==== Presentation only: arcade-shooter staging laid over the game. It reads game values and never
+// changes them (no rules, scoring, controls or Math.random). Rushing grid floor and skyline behind the flight,
+// squadron fly-bys, pods trailing the ship for each kind of extra held, announcer stamps, speed bursts, bigger crash,
+// rising heat in chaos rounds, warning stripes and stamps for bosses, screen wipes. All of it is off under reduced
+// motion; the heavier background layers switch themselves off when frames get slow. ?epic=off disables it.
+// Source: src/epic.js.
+{let on=!FX.calm;try{if(new URLSearchParams(location.search).get('epic')==='off')on=false}catch(e){}
+ let sd=((Date.now()^0x3c6ef372)>>>0)||9;const rnd=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};
+ const shout=document.createElement('div');shout.id='shout';shout.setAttribute('aria-hidden','true');const wipe=document.createElement('div');wipe.id='wipe';wipe.setAttribute('aria-hidden','true');document.body.append(wipe,shout);
+ let busy=0,lite=false,lock=false,slow=0,ft=16,lastT=0,stamps=0,queue=[],qTO=0,pv=null;const said=[];
+ function say(txt,col,big){if(!on)return;const now=performance.now();if(now<busy){if(queue.length<3)queue.push([txt,col,big]);if(!qTO)qTO=setTimeout(()=>{qTO=0;const q=queue.shift();if(q)say(q[0],q[1],q[2])},busy-now+30);return}busy=now+(big?1000:700);if(queue.length&&!qTO)qTO=setTimeout(()=>{qTO=0;const q=queue.shift();if(q)say(q[0],q[1],q[2])},busy-now+30);stamps++;shout.textContent=txt;shout.style.setProperty('--c',col||'#7dfcff');shout.className=big?'xl':'';said.push(txt);if(said.length>14)said.shift();void shout.offsetWidth;shout.classList.add('go');
+  tone(big?98:147,.22,'sawtooth',big?.09:.06,big?49:73);tone(big?392:587,.14,'square',.04,0,.02)}
+ const sweep=c=>{if(!on)return;wipe.style.setProperty('--c',c||'#7dfcff');wipe.classList.remove('go');void wipe.offsetWidth;wipe.classList.add('go')};
+ let rush=0,fleet=null,fleetT=14,hist=[],rings=[],bits=[],combo=0,recordSaid=false,best0=0,heatSaid=0,chaos0=null,bossSeen=null;
+ const boomFx=(x,y,c,n,r)=>{if(!on)return;for(let i=0;i<3;i++)rings.push({x,y,c:i?c:'#ffffff',r:(r||18)*(1+i*.45),t:-i*.07,d:.55+i*.12});for(let i=0;i<(n||26)&&bits.length<140;i++){const a=rnd()*6.283,v=14+rnd()*60;bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,d:.45+rnd()*.6,c:i%3?c:'#ffffff',z:.3+rnd()*.5})}};
+ function behind(){ // layers behind rocks and ship; needs the see-through frame of the WebGL look
+  if(lite||!FX.on||mode||state==='title'||state==='over'||state==='quiz')return;
+  X.globalCompositeOperation='destination-over';const hy=H*.8,sc=(FX.scroll||tick*30)*.02;
+  // rushing grid floor: lines that open toward the viewer, crossed by lines running to a vanishing point
+  X.lineWidth=1;X.strokeStyle='rgba(125,170,255,.34)';X.beginPath();for(let i=0;i<9;i++){const k=((i+sc)%9)/9,y=hy+(H-hy)*k*k;X.moveTo(0,y);X.lineTo(W,y)}for(let i=-8;i<=8;i++){X.moveTo(W/2+i*W*.05,hy);X.lineTo(W/2+i*W*.34,H)}X.stroke();
+  const g=X.createLinearGradient(0,hy-H*.05,0,H);g.addColorStop(0,'rgba(89,224,255,0)');g.addColorStop(.25,'rgba(89,224,255,.2)');g.addColorStop(1,'rgba(40,20,90,.3)');X.fillStyle=g;X.fillRect(0,hy-H*.05,W,H*.25);
+  // far skyline drifting by
+  X.fillStyle='rgba(30,22,80,.75)';X.strokeStyle='rgba(139,108,255,.55)';X.beginPath();X.moveTo(0,hy);for(let i=0;i<=26;i++){const x=i*W/24-((sc*14)%(W/24)),n=Math.floor(i+sc*14/(W/24)),h=(Math.sin(n*12.9898)*43758.5453%1+1)%1;X.lineTo(x,hy-H*(.012+.05*h*h));X.lineTo(x+W/24,hy-H*(.012+.05*h*h))}X.lineTo(W,hy);X.closePath();X.fill();X.stroke();
+  if(fleet){const k=fleet.t/fleet.d,bx=-W*.2+W*1.4*k,by=H*fleet.y;X.fillStyle='rgba(125,252,255,.5)';for(let i=0;i<5;i++){const q=Math.abs(i-2),x=bx-q*u*5,y=by+(i-2)*u*3.2,z=u*1.5;X.beginPath();X.moveTo(x+z*1.6,y);X.lineTo(x-z,y-z*.8);X.lineTo(x-z*.5,y);X.lineTo(x-z,y+z*.8);X.closePath();X.fill();X.fillRect(x-z*4,y-.5,z*3,1)}}
+  X.globalCompositeOperation='source-over'}
+ function front(){X.save();X.lineCap='round';
+  // pods: one trails the ship for each kind of extra held
+  if(!mode&&(state==='play'||state==='ready'||state==='ease')&&hist.length>8){let n=0;for(const[k,c]of[['bomb','#ff7ab8'],['shield','#84ffff'],['slow','#b39bff']])if(items[k]>0){n++;const h=hist[Math.max(0,hist.length-1-n*9)],x=(shipX()-3.4*n-1.5)*u,y=h*u+Math.sin(tick*5+n)*u*.5,r=u*1.05;
+    const g=X.createRadialGradient(x,y,0,x,y,r*2.2);g.addColorStop(0,'#ffffff');g.addColorStop(.35,c);g.addColorStop(1,'rgba(255,255,255,0)');X.fillStyle=g;X.beginPath();X.arc(x,y,r*2.2,0,6.283);X.fill();X.strokeStyle=c;X.lineWidth=Math.max(1,u*.2);X.beginPath();X.arc(x,y,r*1.25,tick*4+n,tick*4+n+4.4);X.stroke()}}
+  // speed burst: lines flying out from the middle
+  if(rush>0){const k=1-rush/.8;X.strokeStyle='#ffffff';for(let i=0;i<26;i++){const a=i*.2417+((i*7919)%13)*.05,r0=Math.max(W,H)*(.08+k*.5+((i*31)%7)*.02),r1=r0+Math.max(W,H)*.16*(1-k*.5);X.globalAlpha=(1-k)*.5;X.lineWidth=1+(i%3);X.beginPath();X.moveTo(W/2+Math.cos(a)*r0,H*.45+Math.sin(a)*r0);X.lineTo(W/2+Math.cos(a)*r1,H*.45+Math.sin(a)*r1);X.stroke()}X.globalAlpha=1}
+  // chaos rounds: the edges heat up as the round gets harder
+  if(mode&&mode!=='boss'&&mode!=='retro'&&mode!=='rift'&&state==='play'&&M&&M.t>5&&!lite){const h=Math.min(1,(M.t-5)/18),g=X.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.72);g.addColorStop(0,'rgba(255,60,90,0)');g.addColorStop(1,'rgba(255,60,90,'+(h*(.2+.08*Math.sin(tick*(4+h*8))))+')');X.fillStyle=g;X.fillRect(0,0,W,H)}
+  // boss: hazard stripes along the top and bottom of the field while it arrives
+  if(mode==='boss'&&M&&M.ax!=null&&(state==='ready'||M.ph==='enter')){const bh=Math.max(10,M.ah*.035),o=(tick*60)%40;X.save();X.beginPath();X.rect(M.ax,M.ay,M.aw,bh);X.rect(M.ax,M.ay+M.ah-bh,M.aw,bh);X.clip();X.fillStyle='#14060c';X.fillRect(M.ax,M.ay,M.aw,M.ah);X.strokeStyle='#ff5f6e';X.lineWidth=9;X.globalAlpha=.6+.3*Math.sin(tick*8);X.beginPath();for(let x=M.ax-M.ah-40+o;x<M.ax+M.aw+40;x+=40){X.moveTo(x,M.ay+M.ah);X.lineTo(x+M.ah,M.ay)}X.stroke();X.restore()}
+  for(const r of rings){if(r.t<0)continue;const k=r.t/r.d;X.globalAlpha=(1-k)*.9;X.strokeStyle=r.c;X.lineWidth=Math.max(1,u*.6*(1-k));X.beginPath();X.arc(r.x*u,r.y*u,u*r.r*(1-(1-k)*(1-k)),0,6.283);X.stroke()}
+  for(const b of bits){X.globalAlpha=Math.max(0,1-b.t/b.d);X.fillStyle=b.c;const z=u*b.z;X.fillRect(b.x*u-z/2,b.y*u-z/2,z,z)}
+  X.restore()}
+ {const d0=draw,u0=update,c0=crash,s0=startRun,g0=gameOver;
+  draw=function(){d0();if(!on||!u)return;const now=performance.now();if(lastT){ft+=(Math.min(100,now-lastT)-ft)*.05;if(!lite&&!lock){slow=ft>23?slow+1:0;if(slow>150)lite=true}}lastT=now;behind();front()};
+  update=function(dt){u0(dt);if(!on)return;const now={score,level,lives,mode,state,bomb:items.bomb,shield:items.shield,slow:items.slow,ot:overtime()>0},b=pv||now;pv=now;
+   if(rush>0)rush-=dt;for(const a of[rings,bits])for(const o of a)o.t+=dt;for(const q of bits){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=40*dt}rings=rings.filter(o=>o.t<o.d);bits=bits.filter(o=>o.t<o.d);
+   if(!mode&&state==='play'){hist.push(ship.y);if(hist.length>40)hist.shift()}
+   if(fleet){fleet.t+=dt;if(fleet.t>=fleet.d)fleet=null}else if(!mode&&state==='play'){fleetT-=dt;if(fleetT<=0){fleetT=16+rnd()*14;fleet={t:0,d:2.6,y:.14+rnd()*.3}}}
+   const fly=!mode&&state==='play';
+   if(b.state==='ready'&&state==='play'&&!mode&&flightT<.3&&score===0){say('GO!','#7dfcff',1);rush=.8}
+   if(!mode&&!b.mode&&score>b.score&&(state==='play'||state==='ease')&&(b.state==='play'||b.state==='ease')){const was=combo;combo+=score-b.score;for(const[n,t,c]of[[5,'5 IN A ROW!','#7dfcff'],[10,'10! UNSTOPPABLE','#ffd65e'],[20,'20! LEGENDARY','#ff7ab8'],[35,'35! OUT OF THIS WORLD','#ffffff']])if(was<n&&combo>=n)say(t,c,n>=20)}
+   if(!recordSaid&&best0>0&&score>best0&&(state==='play'||state==='ready')){recordSaid=true;say('NEW RECORD!','#ffd65e',1);const[x,y]=shipPos();boomFx(x,y,'#ffd65e',30,20)}
+   if(level>b.level&&fly){rush=.8;if(!fleet)fleet={t:0,d:2.2,y:.2}}
+   if(!b.ot&&overtime()>0)rush=.8;
+   if(state==='play'||state==='ready'){if(lives>b.lives)say('1-UP!','#ff7ab8',1);else if(items.bomb>b.bomb)say('BOMB ARMED','#ff7ab8');else if(items.shield>b.shield)say('SHIELD READY','#84ffff');else if(items.slow>b.slow)say('SLOW-MO LOADED','#b39bff')}
+   if(mode!==b.mode){if(mode){chaos0=score;heatSaid=0;rush=.8;sweep(mode==='boss'?'#ff5f6e':'#ffd65e');bossSeen=mode==='boss'?{cores:M.cores.filter(c=>c.hp>0).length,open:false,lives}:null}
+    else if(b.mode){sweep('#7dfcff');const n=chaos0==null?0:score-chaos0;if(b.mode==='boss'){if(lives>(bossSeen?bossSeen.lives:lives)){say('DESTROYED!','#ffd65e',1);for(let i=0;i<5;i++)boomFx(Wu*(.2+rnd()*.6),20+rnd()*50,['#ffd65e','#ff7ab8','#7dfcff'][i%3],22,16)}}else if(n>0)say('+'+n+' POINTS',n>=20?'#ffd65e':'#7dfcff',n>=20)}}
+   if(mode&&mode!=='boss'&&mode!=='retro'&&mode!=='rift'&&state==='play'&&M){for(const[t,txt]of[[8,'FASTER!'],[16,'FRANTIC!'],[24,'IMPOSSIBLE!']])if(heatSaid<t&&M.t>=t){heatSaid=t;say(txt,t>16?'#ff5f6e':'#ffd65e',t>16)}}
+   if(mode==='boss'&&bossSeen&&M.cores&&state==='play'){const n=M.cores.filter(c=>c.hp>0).length;if(n<bossSeen.cores){bossSeen.cores=n;if(n>0)say('CORE DOWN!','#ffd65e')}if(!bossSeen.open&&n===0){bossSeen.open=true;say('THE EYE OPENS!','#ffffff',1)}if(M.ph==='fight'&&!bossSeen.warned){bossSeen.warned=true;say('FIGHT!','#ff5f6e',1)}}};
+  crash=function(){const r=c0.apply(null,arguments);combo=0;if(on){const[x,y]=shipPos();boomFx(x,y,'#ff6188',34,22);if(FX.on){FX.shake=1;FX.ab=1}}return r};
+  startRun=function(){const r=s0.apply(null,arguments);combo=0;recordSaid=false;best0=best;hist=[];rings=[];bits=[];fleet=null;fleetT=12;sweep('#7dfcff');return r};
+  gameOver=function(){const r=g0.apply(null,arguments);if(on){const c=$('over').querySelector('.card');c.classList.remove('slam');void c.offsetWidth;c.classList.add('slam')}return r}}
+ RR_DEBUG.epic=()=>({said:said.slice(),on,lite,ft:+ft.toFixed(1),stamps,last:shout.textContent,combo,rings:rings.length,bits:bits.length,fleet:!!fleet,pods:['bomb','shield','slow'].filter(k=>items[k]>0).length,rush:rush>0});RR_DEBUG.epicLite=(v,keep)=>{lite=!!v;slow=0;lock=!!keep}}
+// ==== EPIC END ====
 
 // Presentation only. Keep this bridge after all shipping UI and log wrappers.
 const arcade = createArcade(X, () => ({
