@@ -1079,7 +1079,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='2026-12-25i',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='2026-12-25j',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -2003,7 +2003,7 @@ let bossOutcome='';
   M.auto=(M.auto||0)-1;if(M.auto<=0&&(ts.some(t=>Math.abs(t.y-M.y)*LC()<t.r)||M.drn.some(d=>Math.abs(d.y-M.y)<.05))){M.auto=8;press();down=false}}
  function bUpdate(dt){if(M.W!==W||M.H!==H)refit();modeT=MDUR;const f=slowF(),ft=dt*f,c=M.c;M.t+=ft;M.pt+=dt;M.cool-=dt;
   if(auto)pilot();else{const ky=(keys.d?1:0)-(keys.u?1:0);if(ky)M.ty=M.y+ky*.12}
-  M.ty=Math.max(.06,Math.min(.94,M.ty));const dy=M.ty-M.y,st=dt*1.7;M.y+=Math.abs(dy)<=st?dy:Math.sign(dy)*st;
+  M.ty=Math.max(.05,Math.min(.95,M.ty));const dy=M.ty-M.y,st=dt*1.7;M.y+=Math.abs(dy)<=st?dy:Math.sign(dy)*st;
   if(down&&M.ph!=='dying'&&M.ph!=='leave'){const was=M.charge;M.charge+=dt;if(was<HOLD&&M.charge>=HOLD)tone(260,FULL-HOLD,'sine',.05,1300);if(was<FULL&&M.charge>=FULL)tone(1568,.12,'square',.05)}
   for(const o of[...M.cores,M.heart])if(o.hit>0)o.hit-=dt;
   if(M.ph==='enter'){if(M.pt>=2){M.ph='fight';M.pt=0}}
