@@ -160,3 +160,37 @@ body[data-mode=trail][data-phase=play] #tboost,body[data-mode=trail][data-phase=
 #award.fly{transition:transform .45s cubic-bezier(.5,0,.8,.4),opacity .45s;opacity:.5}
 #award.fly b{opacity:0}
 @media(prefers-reduced-motion:reduce){#award{display:none}}
+
+/* practice menu (2026-12-25p): a button on the title card and a list of rounds and bosses to start without points */
+#prac{display:block;width:min(100%,385px);min-height:46px;margin-top:8px;border-radius:11px;border:1px solid #565f99;background:#0b1031c4;color:#e5e9ff;font:700 13px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+#prac span{margin-left:10px;color:#ffd65e;font-size:10px;letter-spacing:.1em}
+#pracc{z-index:6;background:#040622f2}
+#pracc .card{text-align:center;max-width:460px}
+#pracc .eyebrow{font-size:15px;margin-bottom:8px;color:#ffd65e}
+#pracc h2{font-size:34px;margin:0}
+#prnote{margin:8px 0 0;min-height:2.7em;color:#e5e9ff}
+#pracc h3{margin:14px 0 8px;font:700 11px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--beam);text-align:left}
+.prgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.prgrid button{min-height:52px;padding:6px 8px;border-radius:11px;border:1px solid #565f99;background:#101640;color:#f4f7ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.prgrid button b{font:normal 17px/1.05 var(--title);letter-spacing:.02em}
+.prgrid button span{font:700 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#b7c4e4}
+.prgrid button.wide{grid-column:1/-1}
+.prgrid button.last{border-color:var(--beam);box-shadow:0 0 14px #61f3ff55}
+.prgrid button:active{background:#1b2466}
+#prback{display:block;margin:12px auto 0;min-height:44px;padding:0 18px}
+body[data-practice="1"] #best{color:#ffd65e;letter-spacing:.08em;text-transform:uppercase}
+@media(max-aspect-ratio:1/1),(max-width:730px) and (orientation:portrait){#prac{margin-inline:auto}}
+@media(max-height:640px) and (orientation:landscape){#how,#prac{display:inline-block;vertical-align:top;width:calc(min(100%,385px)/2 - 4px);padding:0}#prac{min-height:42px;margin:5px 0 0 8px}#prac span{margin-left:7px}}
+@media(max-height:560px) and (orientation:landscape){
+ #pracc{padding-block:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-bottom))}
+ #pracc .card{max-width:min(100%,800px);padding:10px 16px}
+ #pracc .eyebrow{display:none}
+ #pracc h2{font-size:24px}
+ #prnote{margin-top:2px;min-height:1.4em}
+ #pracc h3{margin:8px 0 5px}
+ .prgrid{grid-template-columns:repeat(4,1fr);gap:6px}
+ .prgrid button{min-height:44px}
+ .prgrid button.wide{grid-column:span 2}
+ .prgrid button b{font-size:15px}
+ #prback{margin-top:4px;min-height:40px}
+}

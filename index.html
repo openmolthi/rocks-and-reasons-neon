@@ -1079,7 +1079,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='2026-12-25o',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='2026-12-25p',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -1098,7 +1098,7 @@ const LOG=(()=>{
  function save(){try{localStorage.setItem(KEY,JSON.stringify(runs))}catch(e){runs=runs.slice(-Math.ceil(runs.length/2));try{localStorage.setItem(KEY,JSON.stringify(runs))}catch(e2){}}}
  function close(reason,newBest){if(!cur)return;const c=cur.c;ev('Run ended',{score,end_reason:reason});c.final_score=score;c.end_reason=reason;c.new_best=!!newBest;
   c.duration_seconds=n1((Date.now()-cur.t)/1000);c.flight_seconds=n1(flightT);c.max_level=overtime()>0?10:level;c.level_reached=overtime()>0?'10 - overtime':'0'+level+' - level '+level;const answered=c.answers_right+c.answers_wrong;if(answered)c.accuracy_percent=n1(c.answers_right*100/answered);if(c.gates_passed){c.taps_per_gate=n1(c.taps/c.gates_passed);c.seconds_per_gate=n1(c.duration_seconds/c.gates_passed)}c.accuracy_bucket=!answered?'0 - no questions':c.accuracy_percent<50?'1 - under 50%':c.accuracy_percent<80?'2 - 50 to 79%':'3 - 80% and up';c.score_bucket=score<5?'1 - under 5':score<15?'2 - 5 to 14':score<30?'3 - 15 to 29':'4 - 30 plus';
-  runs.push(cur);if(runs.length>MAX_RUNS)runs=runs.slice(-MAX_RUNS);cur=null;save();label()}
+  runs.push(cur);if(runs.length>MAX_RUNS){const i=runs.findIndex(r=>r.c.practice);if(i>=0)runs.splice(i,1);else runs=runs.slice(-MAX_RUNS)}cur=null;save();label()}
  const wrap=(get,set,fn)=>{const f0=get();set(function(){return fn(f0,arguments)})};
  wrap(()=>startRun,f=>startRun=f,(f,a)=>{if(cur)close('abandoned');const r=f.apply(null,a);
   let standalone=false;try{standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true}catch(e){}
@@ -1153,7 +1153,7 @@ const LOG=(()=>{
  $('xport').addEventListener('click',async e=>{e.stopPropagation();const r=await exportLog();$('xnote').textContent={shared:'Shared.',downloaded:'Saved to your downloads.',cancelled:'Export cancelled.',empty:'Nothing to export yet.'}[r]});
  $('xclear').addEventListener('click',e=>{e.stopPropagation();if($('xclear').dataset.sure){runs=[];save();delete $('xclear').dataset.sure;$('xclear').textContent='Clear the log';label()}else{$('xclear').dataset.sure='1';$('xclear').textContent='Tap again to delete all logged runs'}});
  label();
- return{tick,ev,xes:()=>xes(runs),get runs(){return runs},exportLog,markQuit(){quitFlag=true}}})();
+ return{tick,ev,xes:()=>xes(runs),get runs(){return runs},exportLog,markQuit(){quitFlag=true},mark(k,v){if(cur)cur.c[k]=v},end(reason){quitFlag=false;close(reason,false)}}})();
 // --- End run: stop on purpose and bank the score. The first tap pauses and asks, the second one ends the run.
 {const b=document.createElement('button');b.id='endrun';b.textContent='END';b.setAttribute('aria-label','End this run and keep the score');$('hud').appendChild(b);
  const q=document.createElement('button');q.className='link';q.id='endq';const QT='End the run and keep my score';q.textContent=QT;$('qnext').insertAdjacentElement('afterend',q);
@@ -1561,7 +1561,7 @@ const PLUS=(()=>{
  const replay=(e,c)=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c)};
  function showBanner(a,b){if(calm)return;setTimeout(()=>{banner.innerHTML='<b>'+esc(a||$('sector').textContent)+'</b><span>'+esc(b)+'</span>';replay(banner,'go')},70)}
  const hints=LS.get('hints',{});let hintTO=0,hintQ=[];
- function hint(id,text){if(hints[id])return;hints[id]=1;LS.set('hints',hints);hintQ.push(text);if(!hintTO)nextHint()}
+ function hint(id,text){if(hints[id]||practice)return;hints[id]=1;LS.set('hints',hints);hintQ.push(text);if(!hintTO)nextHint()}
  function nextHint(){const t=hintQ.shift();if(!t){hintEl.classList.remove('on');hintTO=0;return}hintEl.textContent=t;hintEl.classList.add('on');hintTO=setTimeout(()=>{hintEl.classList.remove('on');hintTO=setTimeout(nextHint,400)},5200)}
  function confetti(from,n,cols){if(calm||!from||!from.animate)return;const r=from.getBoundingClientRect(),box=el('div',{class:'confetti','aria-hidden':'true'});document.body.appendChild(box);
   for(let i=0;i<n;i++){const s=el('i');s.style.cssText='left:'+(r.left+r.width*pr(.1,.9))+'px;top:'+(r.top+r.height/2)+'px;background:'+cols[i%cols.length]+';width:'+pr(5,10)+'px;height:'+pr(5,12)+'px';box.appendChild(s);
@@ -1674,7 +1674,7 @@ const PLUS=(()=>{
  {const g0=gameOver;gameOver=function(){const r=g0.apply(null,arguments);if(paused)closePause();buildRecap();shareNote.textContent='';card=null;drawCard().then(b=>{card=b});
    const nb=$('otitle').textContent==='New best!';if(nb){S.best();setTimeout(()=>confetti($('otitle'),40,['#ffd65e','#ff6188','#60eeff','#ffffff']),250)}else S.over();
    countUp($('os'),score);return r}}
- {const s0=startRun;startRun=function(){const r=s0.apply(null,arguments);runN++;LS.set('runn',runN);runQ=[];secondN=0;combo=0;mile=0;tail=[];pops=[];rings=[];sparks=[];S.launch();voicePack();return r}}
+ {const s0=startRun;startRun=function(){const r=s0.apply(null,arguments);if(!practice){runN++;LS.set('runn',runN)}runQ=[];secondN=0;combo=0;mile=0;tail=[];pops=[];rings=[];sparks=[];S.launch();voicePack();return r}}
  {const s0=show;show=function(id){s0(id);if(id==='title'){if(window.rrUpdate){location.reload();return}buildProg()}}}
  // title card: sound switches and bank progress under the buttons
  $('title').insertAdjacentHTML('afterbegin','<div class="twinkle" aria-hidden="true"><i></i><i></i><i></i></div>');
@@ -1935,7 +1935,7 @@ Object.defineProperty(MODES,'rift',{value:['Rift Run','Fly the trench. Change la
 // chances; an extra already at its limit of 3 is left out of the draw), shown in a short reveal. A loss costs nothing. Boss seconds do not
 // count on the level clock. Own log events ("Boss level started", "Boss level ended"). Source: src/boss.js.
 Object.defineProperty(MODES,'boss',{value:['Boss level','Left thumb: steer in any direction. Right thumb: tap to shoot, hold and let go for a blast. Break the glowing cores, then the heart. Three hits and it gets away.'],enumerable:false,writable:true});
-let bossOutcome='',bossLite=false;
+let bossOutcome='',bossLite=false,bossPractice=null;
 {let sd=((Date.now()^0x7b0551)>>>0)||5;const rnd=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};
  // positions are shares of the sprite: [x, y, radius as a share of its width]; hull = the underside, where stray shots stop
  const LOOKS=[{a:{img:'neon/boss/colossus-a.webp',asp:.8911,style:'serious',cores:[[.09,.28,.058],[.9,.28,.058]],heart:[.497,.464,.075],hull:[[0,.64],[.1,.75],[.25,.83],[.4,.9],[.5,.93],[.6,.9],[.75,.83],[.9,.75],[1,.64]]},
@@ -1945,7 +1945,7 @@ let bossOutcome='',bossLite=false;
  const SX=.15,FULL=1.1,HOLD=.3,AT=[100,200],CFG=[
   {name:'The Colossus',sub:'Boss level · 100 points',coreHP:12,heartHP:36,shot:[1.5,.95],laser:7,drones:0,sway:.045,swayV:.7,reward:25,awards:1,limit:55,c:['#ff5fa8','#8b6cff'],bpm:112},
   {name:'The Leviathan',sub:'Boss level · 200 points',coreHP:12,heartHP:46,shot:[1.45,1],laser:6.5,drones:4.6,sway:.05,swayV:1,reward:50,awards:2,limit:75,c:['#ffd65e','#ff5f4a'],bpm:126}];
- let done=[false,false],auto=false,down=false,pick=['a','a'],force='',fireId=null;const stick={id:null,ox:0,oy:0,dx:0,dy:0},REACH=46,DEAD=7;const keys={},imgs={},won=[];
+ let done=[false,false],want=-1,auto=false,down=false,pick=['a','a'],force='',fireId=null;const stick={id:null,ox:0,oy:0,dx:0,dy:0},REACH=46,DEAD=7;const keys={},imgs={},won=[];
  // the award reveal: the four prizes flick past, one lands, then it flies to its counter
  const AW={life:['Spare life','#ff6188','lv'],bomb:['Bomb','#ff7ab8','uBomb'],shield:['Shield','#84ffff','uShield'],slow:['Slow-mo','#b39bff','uSlow']},AK=Object.keys(AW);
  const drawAward=()=>{const pool=AK.filter(k=>k==='life'||items[k]<3);return pool[Math.floor(rnd()*pool.length)]};
@@ -2118,7 +2118,7 @@ let bossOutcome='',bossLite=false;
   X.font='700 '+Math.round(f*1.25)+'px '+MONO;X.globalAlpha=FX.calm?1:.85+.15*Math.sin(tick*5);X.fillText('Tap to start',cx,y+(lines.length+.6)*f*1.35);X.globalAlpha=1}
  const cross=(cx,cy)=>M.up?(cx-M.ax)/M.aw:(cy-M.ay)/M.ah;
  {const s0=startChaos,u0=updateMode,d0=drawMode,h0=drawModeHud,t0=modeTap,p0=shipPos,r0=startRun,i0=useItem,up0=update;
-  startChaos=function(){const i=due();if(i<0)return s0();done[i]=true;mode='boss';modeT=MDUR;nextChaos=score+20;gates=[];buoys=[];if(palI)setPal(0,true);parts=[];init(i);readyMsg='';state='ready';hud();
+  startChaos=function(){const i=want>=0?want:due();if(i<0)return s0();done[i]=true;mode='boss';modeT=MDUR;nextChaos=score+20;gates=[];buoys=[];if(palI)setPal(0,true);parts=[];init(i);readyMsg='';state='ready';hud();
    LOG.ev('Boss level started',{boss:CFG[i].name,boss_style:M.look.style,score});tone(55,1.6,'sawtooth',.12,38);tone(82,1.6,'sawtooth',.08,57);for(let q=0;q<3;q++){tone(880,.16,'square',.05,0,q*.36);tone(660,.16,'square',.05,0,.18+q*.36)}
    if(!FX.calm){FX.shake=1;FX.ab=1;const b=$('banner');if(b){b.innerHTML='<b>'+CFG[i].name+'</b><span>'+CFG[i].sub+'</span>';b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}}};
   updateMode=function(dt){return mode==='boss'?bUpdate(dt):u0(dt)};
@@ -2141,6 +2141,9 @@ let bossOutcome='',bossLite=false;
  for(const ev of['pointerup','pointercancel','pointerleave'])C.addEventListener(ev,e=>{if(e.pointerId===stick.id){stick.id=null;stick.dx=stick.dy=0;return}if(e.pointerType==='mouse'||e.pointerId===fireId){fireId=null;if(mode==='boss')release();else down=false}});
  addEventListener('keydown',e=>{if(mode!=='boss'||state!=='play'||(e.target&&e.target.tagName==='INPUT'))return;const k=e.key.toLowerCase(),a=k==='arrowup'||k==='w'?'u':k==='arrowdown'||k==='s'?'d':k==='arrowleft'||k==='a'?'l':k==='arrowright'||k==='d'?'r':k===' '||k==='enter'||k==='f'?'x':0;if(!a)return;e.preventDefault();e.stopImmediatePropagation();if(a==='x'){if(!e.repeat)press()}else keys[a]=true},true);
  addEventListener('keyup',e=>{const k=e.key.toLowerCase(),a=k==='arrowup'||k==='w'?'u':k==='arrowdown'||k==='s'?'d':k==='arrowleft'||k==='a'?'l':k==='arrowright'||k==='d'?'r':0;if(a)delete keys[a];if((k===' '||k==='enter'||k==='f')&&mode==='boss')release()});
+ // practice menu: start one boss in a chosen look, outside the 100 / 200 point triggers (src/practice.js)
+ bossPractice={names:CFG.map(c=>c.name),styles:{a:LOOKS[0].a.style,b:LOOKS[0].b.style},awardName:k=>AW[k][0],preload(){for(const i of[0,1])for(const k of['a','b'])art(i,k)},
+  start(i,k){pick[i]=k;art(i,k);done=[true,true];want=i;try{startChaos()}finally{want=-1}}};
  RR_DEBUG.boss=()=>{if(mode!=='boss'||M.ax==null)return null;const L=lay(),im=art(M.i,pick[M.i]);return{n:M.i+1,name:M.c.name,look:pick[M.i],style:M.look.style,up:M.up,art:!!(im.complete&&im.naturalWidth),sprite:[L.l,L.t,L.w,L.h],ph:M.ph,t:M.t,hull:M.hull,y:M.y,sx:M.sx,ship:P(M.sx,M.y),hp:total(),full:full(),open:open(),box:[M.ax,M.ay,M.aw,M.ah],targets:targets().map(t=>[t.x,t.y,t.o.hp,t.px,t.py,t.r]),fired:M.fired,blasted:M.blasted,lastBlast:M.lastBlast,charge:M.charge,power:power(),bullets:M.bul.length,laser:!!M.laser,drones:M.drn.length,fx:M.fx.length,rings:M.rings.length,kick:M.kick,volley:M.volley,lite:bossLite}};
  RR_DEBUG.bossAuto=v=>{auto=!!v};RR_DEBUG.bossHit=()=>{if(mode==='boss'){inv=0;shieldT=0;hurt()}};RR_DEBUG.bossKill=()=>{if(mode==='boss'&&M.ph==='fight'){for(const c of M.cores)c.hp=0;M.heart.hp=1;hit(targets()[0],1)}};RR_DEBUG.bossDone=()=>done.slice();RR_DEBUG.bossCalm=still=>{if(mode==='boss'){M.shotT=M.laserT=M.drnT=1e9;clear();if(still)M.still=true}};RR_DEBUG.bossLook=v=>{force=v||'';return pick.slice()};RR_DEBUG.bossPick=()=>pick.slice();RR_DEBUG.bossPainted=true;RR_DEBUG.bossStick=()=>({id:stick.id,dx:stick.dx,dy:stick.dy,fire:fireId});RR_DEBUG.bossOpen=()=>{if(mode==='boss'&&M.ph==='fight')for(const c of M.cores)c.hp=0};RR_DEBUG.bossWon=()=>won.slice();RR_DEBUG.bossAwardSample=(n,full)=>{const keep=items,c={};items=full?{bomb:3,shield:0,slow:0}:{bomb:0,shield:0,slow:0};for(let i=0;i<n;i++){const k=drawAward();c[k]=(c[k]||0)+1}items=keep;return c}}
 // ==== BOSS END ====
@@ -2191,7 +2194,7 @@ let bossOutcome='',bossLite=false;
    const fly=!mode&&state==='play';
    if(b.state==='ready'&&state==='play'&&!mode&&flightT<.3&&score===0){say('GO!','#7dfcff',1);rush=.8}
    if(!mode&&!b.mode&&score>b.score&&(state==='play'||state==='ease')&&(b.state==='play'||b.state==='ease')){const was=combo;combo+=score-b.score;for(const[n,t,c]of[[5,'5 IN A ROW!','#7dfcff'],[10,'10! UNSTOPPABLE','#ffd65e'],[20,'20! LEGENDARY','#ff7ab8'],[35,'35! OUT OF THIS WORLD','#ffffff']])if(was<n&&combo>=n)say(t,c,n>=20)}
-   if(!recordSaid&&best0>0&&score>best0&&(state==='play'||state==='ready')){recordSaid=true;say('NEW RECORD!','#ffd65e',1);const[x,y]=shipPos();boomFx(x,y,'#ffd65e',30,20)}
+   if(!recordSaid&&!practice&&best0>0&&score>best0&&(state==='play'||state==='ready')){recordSaid=true;say('NEW RECORD!','#ffd65e',1);const[x,y]=shipPos();boomFx(x,y,'#ffd65e',30,20)}
    if(level>b.level&&fly){rush=.8;if(!fleet)fleet={t:0,d:2.2,y:.2}}
    if(!b.ot&&overtime()>0)rush=.8;
    if(state==='play'||state==='ready'){if(lives>b.lives)say('1-UP!','#ff7ab8',1);else if(items.bomb>b.bomb)say('BOMB ARMED','#ff7ab8');else if(items.shield>b.shield)say('SHIELD READY','#84ffff');else if(items.slow>b.slow)say('SLOW-MO LOADED','#b39bff')}
@@ -2204,6 +2207,56 @@ let bossOutcome='',bossLite=false;
   gameOver=function(){const r=g0.apply(null,arguments);if(on){const c=$('over').querySelector('.card');c.classList.remove('slam');void c.offsetWidth;c.classList.add('slam')}return r}}
  RR_DEBUG.epic=()=>({said:said.slice(),on,lite,ft:+ft.toFixed(1),stamps,last:shout.textContent,combo,rings:rings.length,bits:bits.length,fleet:!!fleet,pods:['bomb','shield','slow'].filter(k=>items[k]>0).length,rush:rush>0});RR_DEBUG.epicLite=(v,keep)=>{lite=!!v;slow=0;lock=!!keep}}
 // ==== EPIC END ====
+// ==== PRACTICE BEGIN ==== Practice menu on the title card: start any chaos round, the 50-point special level or
+// either boss (serious or funny look) straight away. Nothing counts: no best score, no report card, no share card, no
+// question, no progress counter, and every saved value is put back as it was. The round is logged as a run of its own
+// with the case attributes practice = "yes" and practice_round = its name, so it can be filtered out of the export.
+// It rides on the normal startRun / startChaos / endChaos chain, so a practice round is the same round as in a run.
+// Source: src/practice.js. No Math.random.
+var practice=null;   // `var` on purpose: blocks earlier in this script read it (plus.js, epic.js)
+{const ROUNDS=['blast','brick','hop','blade','trail','rift','retro'].filter(m=>MODES[m]),KIT={chaos:{bomb:1,shield:1,slow:1},boss:{bomb:2,shield:2,slow:2}};
+ const KEEP=['best','life','seen','got','miss','runn','hints'];   // saved progress; sound switches and the pilot name stay the player's to change
+ const snap=()=>{const o={};for(const k of KEEP){try{o[k]=localStorage.getItem('rr_'+k)}catch(e){o[k]=null}}return o};
+ const putBack=o=>{for(const k of KEEP){try{if(localStorage.getItem('rr_'+k)!==o[k]){if(o[k]==null)localStorage.removeItem('rr_'+k);else localStorage.setItem('rr_'+k,o[k])}}catch(e){}}};
+ const WHY={hit:'you got hit','orb lost':'orb lost','point lost':'pong point lost',invaded:'the invaders landed',cleared:'cleared','port missed':'port missed'};
+ const pts=n=>n+(n===1?' point':' points');
+ let last='',opener=null;
+ // ---- the menu
+ const pc=document.createElement('div');pc.className='ov';pc.id='pracc';
+ let h='<div class="card" role="dialog" aria-labelledby="prtitle"><div class="eyebrow">No points · nothing saved</div><h2 id="prtitle">Practice</h2><p class="small" id="prnote" aria-live="polite"></p><h3>Chaos rounds</h3><div class="prgrid">';
+ for(const m of ROUNDS)h+='<button type="button" data-p="'+m+'"'+(m==='retro'?' class="wide"':'')+'><b>'+MODES[m][0]+'</b>'+(m==='retro'?'<span>the 50-point special level</span>':'')+'</button>';
+ h+='</div>';
+ if(bossPractice){h+='<h3>Bosses</h3><div class="prgrid">';bossPractice.names.forEach((n,i)=>{for(const k of['a','b'])h+='<button type="button" data-p="boss'+i+k+'"><b>'+n+'</b><span>'+bossPractice.styles[k]+'</span></button>'});h+='</div>'}
+ pc.innerHTML=h+'<button type="button" class="link" id="prback">Back to title</button></div>';document.body.appendChild(pc);
+ const DEF='Pick one. It starts straight away.';
+ function openMenu(text){$('prnote').textContent=text||DEF;for(const b of pc.querySelectorAll('[data-p]'))b.classList.toggle('last',b.dataset.p===last);if(bossPractice)bossPractice.preload();pc.classList.add('on');pc.scrollTop=0;
+  setTimeout(()=>{const b=pc.querySelector('.last')||pc.querySelector('[data-p]');if(b&&pc.classList.contains('on'))b.focus({preventScroll:true})},60)}
+ function shutMenu(){pc.classList.remove('on')}
+ // ---- one practice round
+ function start(id){if(practice||state!=='title')return;const boss=id.slice(0,4)==='boss',i=boss?+id[4]:-1,k=boss?id[5]:'';
+  practice={id,boss,name:boss?bossPractice.names[i]+' ('+bossPractice.styles[k]+')':MODES[id][0],saved:snap(),best,life:{a:life.a,r:life.r}};last=id;shutMenu();
+  startRun();nextQ=1e9;lives=0;items=Object.assign({},KIT[boss?'boss':'chaos']);
+  if(boss)bossPractice.start(i,k);else{modeOrder=[id];if(id==='retro')retroDone=true;startChaos();if(id==='retro'&&mode==='retro')retroInit()}
+  if(!boss&&mode&&mode!==id)practice.name=MODES[mode][0];   // only when a ?chaos= test switch forced another round
+  LOG.mark('practice','yes');LOG.mark('practice_round',practice.name);hud()}
+ function finish(text,reason){const p=practice;if(!p)return;LOG.end(reason);practice=null;putBack(p.saved);best=p.best;life=p.life;
+  mode=null;gates=[];buoys=[];parts=[];BOMB.reset();slowT=0;shieldT=0;score=0;lives=0;starN=0;items={bomb:0,shield:0,slow:0};const a=$('award');if(a)a.className='';
+  state='title';show('title');hud();titleStats();openMenu(text)}
+ {const e0=endChaos,g0=gameOver,h0=hud;
+  endChaos=function(){const p=practice,was=mode,why=chaosEnd,r=e0.apply(null,arguments);if(!p)return r;let t;
+   if(was==='boss')t=bossOutcome==='defeated'?p.name+' destroyed: '+pts(score)+(M&&M.awards&&M.awards.length?' and '+M.awards.map(bossPractice.awardName).join(' + '):'')+', shown but not kept.':bossOutcome==='escaped'?p.name+' got away: time ran out. Nothing lost.':p.name+' got away: three hits. Nothing lost.';
+   else t=p.name+': '+(WHY[why]||'round over')+'. '+pts(score)+', not counted.';
+   finish(t,'practice over');return r};
+  // ending the run from the pause menu or the END button ends the practice round and nothing else
+  gameOver=function(){if(!practice)return g0.apply(null,arguments);finish(practice.name+': practice ended.','practice ended by player')};
+  hud=function(){h0();if(practice)$('best').textContent='Practice · no points';const e=$('pend');if(e)e.textContent=practice?'End practice':'End the run and keep my score';if(document.body.dataset.practice!==(practice?'1':''))document.body.dataset.practice=practice?'1':''}}
+ pc.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();au();if(b.id==='prback'){shutMenu();if(opener)opener.focus({preventScroll:true})}else if(b.dataset.p)start(b.dataset.p)});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&pc.classList.contains('on')){e.preventDefault();shutMenu()}});
+ // ---- the button on the title card (kept away from the card's last place, which the Neon look moves into How to play)
+ opener=document.createElement('button');opener.type='button';opener.id='prac';opener.innerHTML='Practice<span>no points</span>';$('go').insertAdjacentElement('afterend',opener);
+ opener.addEventListener('click',e=>{e.stopPropagation();au();if(state==='title')openMenu()});
+ RR_DEBUG.practice=()=>({on:!!practice,id:practice?practice.id:'',name:practice?practice.name:'',menu:pc.classList.contains('on'),note:$('prnote').textContent,last,kit:KIT,rounds:ROUNDS.slice()})}
+// ==== PRACTICE END ====
 
 // Presentation only. Keep this bridge after all shipping UI and log wrappers.
 const arcade = createArcade(X, () => ({
