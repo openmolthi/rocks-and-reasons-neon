@@ -148,7 +148,7 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 <div class="rule"><i>5</i><span>Now and then a chaos mode takes over for 18 seconds: shoot rocks, break bricks, hop lanes or slash mites.</span></div>
 <div class="rule"><i>6</i><span>Fly through buoys: <b>?</b> asks a question, <b>★</b> drops an extra, the prism repaints space. Scrape past a rock for a close-shave point.</span></div>
 <button class="big" id="go">Launch</button>
-<label class="small">Voyage 4.0 · <input type="checkbox" id="radioOn"> Ship computer reactions</label>
+<label class="small">Voyage 5.0 · <input type="checkbox" id="radioOn"> Ship computer reactions</label>
 <p class="small" id="tstats"></p>
 <p class="small">Works in airplane mode. In Safari, tap Share, then Add to Home Screen, and open it once while online.</p>
 </div></div>
@@ -973,7 +973,7 @@ function drawModeHud(){if(!mode)return;X.textAlign='center';X.fillStyle='#e8f4f1
   X.font='600 '+Math.round(Math.max(15,u*2.1))+'px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';X.fillStyle='#e8f4f1';const words=MODES[mode][1].split(' '),lines=[''];for(const w of words){const t=(lines[lines.length-1]+' '+w).trim();if(X.measureText(t).width>W*.86)lines.push(w);else lines[lines.length-1]=t}lines.forEach((l,i)=>X.fillText(l,W/2,H*.36+u*4.5+i*u*3))}
  else if(state==='play'){const bw=W*.5,f=Math.max(0,modeT/MDUR);X.fillStyle='rgba(232,244,241,.18)';X.fillRect((W-bw)/2,H*.2,bw,5);X.fillStyle='#ffd166';X.fillRect((W-bw)/2,H*.2,bw*f,5);X.font='700 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';X.fillStyle='#e8f4f1';X.fillText(MODES[mode][0]+' · '+Math.ceil(modeT)+'s',W/2,H*.2+20)}}
 
-function update(dt){tick+=dt;const sp=(state==='play'?speed()*(mode?1:ramp()):state==='ease'?speed()*Math.max(.12,1-easeT/EASE):8);
+function update(dt){LOG.sample(dt);tick+=dt;const sp=(state==='play'?speed()*(mode?1:ramp()):state==='ease'?speed()*Math.max(.12,1-easeT/EASE):8);
  if(flashT>0)flashT-=dt;
  for(const s of stars){s.x-=sp*s.z*dt;if(s.x<0){s.x+=Wu;s.y=R(0,100)}}
  planetX-=sp*.03*dt;
@@ -1013,6 +1013,7 @@ function draw(){if(FX.on)X.clearRect(0,0,W,H);else{X.fillStyle=P.bg;X.fillRect(0
  if(!arcade.sky())drawPlanet();horizon();
  if(mode)drawMode();else{for(const g of gates)for(const r of g.rocks)drawRock((g.x+r.dx)*u,r.y*u,r.r*u,r);for(const b of buoys)drawBuoy(b)}
  for(const p of parts){X.globalAlpha=Math.max(0,p.l);X.fillStyle=p.c;X.fillRect(p.x*u-1.5,p.y*u-1.5,3,3)}X.globalAlpha=1;FX.drawParts();BOMB.draw();
+ LOG.ghost();
  if(!mode&&state!=='title'&&shipVis())drawShip(shipX()*u,ship.y*u,ship.a)
  if(shieldT>0&&!(shieldT<1.2&&Math.floor(tick*10)%2)){X.strokeStyle='rgba(63,208,192,.85)';X.lineWidth=Math.max(2,u*.5);X.fillStyle='rgba(63,208,192,.12)';const sp=shipPos();X.beginPath();X.arc(sp[0]*u,sp[1]*u,u*(5.2+.3*Math.sin(tick*8)),0,6.28);X.fill();X.stroke()}
  arcade.field();
@@ -1228,7 +1229,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='voyage-4.0',KEY='voyage_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='voyage-5.0',KEY='voyage_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -1247,13 +1248,14 @@ const LOG=(()=>{
  function save(){try{localStorage.setItem(KEY,JSON.stringify(runs))}catch(e){runs=runs.slice(-Math.ceil(runs.length/2));try{localStorage.setItem(KEY,JSON.stringify(runs))}catch(e2){}}}
  function close(reason,newBest){if(!cur)return;const c=cur.c;ev('Run ended',{score,end_reason:reason});c.final_score=score;c.end_reason=reason;c.new_best=!!newBest;
   c.duration_seconds=n1((Date.now()-cur.t)/1000);c.flight_seconds=n1(flightT);c.max_level=overtime()>0?10:level;c.level_reached=overtime()>0?'10 - overtime':'0'+level+' - level '+level;const answered=c.answers_right+c.answers_wrong;if(answered)c.accuracy_percent=n1(c.answers_right*100/answered);if(c.gates_passed){c.taps_per_gate=n1(c.taps/c.gates_passed);c.seconds_per_gate=n1(c.duration_seconds/c.gates_passed)}c.accuracy_bucket=!answered?'0 - no questions':c.accuracy_percent<50?'1 - under 50%':c.accuracy_percent<80?'2 - 50 to 79%':'3 - 80% and up';c.score_bucket=score<5?'1 - under 5':score<15?'2 - 5 to 14':score<30?'3 - 15 to 29':'4 - 30 plus';
-  runs.push(cur);if(runs.length>MAX_RUNS){const i=runs.findIndex(r=>r.c.practice);if(i>=0)runs.splice(i,1);else runs=runs.slice(-MAX_RUNS)}cur=null;save();label()}
+  recordEnd(c);runs.push(cur);if(runs.length>MAX_RUNS){const i=runs.findIndex(r=>r.c.practice);if(i>=0)runs.splice(i,1);else runs=runs.slice(-MAX_RUNS)}cur=null;save();label()}
  const wrap=(get,set,fn)=>{const f0=get();set(function(){return fn(f0,arguments)})};
  wrap(()=>startRun,f=>startRun=f,(f,a)=>{if(cur)close('abandoned');const r=f.apply(null,a);
   let standalone=false;try{standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true}catch(e){}
   cur={id:Math.random().toString(16).slice(2,10),t:Date.now(),e:[],c:{taps:0,gates_passed:0,questions_asked:0,answers_right:0,answers_wrong:0,hard_answers_right:0,best_streak:0,trivia_points:0,chaos_points:0,close_shaves:0,max_speed:0,crashes:0,revivals:0,chaos_modes:0,items_used:0,buoys_collected:0,rewards:0,colour_switches:0,
    continued_from:continued,player:pilot,run_number:runs.length+1,screen:W+'x'+H,display_mode:standalone?'home screen app':'browser',look:FX.on?'webgl':'plain',game_version:VERSION,
    start_weekday:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()],start_hour:new Date().getHours()}};
+  armed=!continued&&!practice;clock=0;samples=[];$('rec').hidden=true;
   lastTap=lastGate=Date.now();gateTaps=0;lastOk=null;chaos=null;ev('Run started',{best_before:best});return r});
  wrap(()=>flap,f=>flap=f,(f,a)=>{const now=Date.now(),o=flight();o.seconds_since_tap=n1((now-lastTap)/1000);lastTap=now;gateTaps++;ev('Thrust tap',o);return f.apply(null,a)});
  wrap(()=>modeTap,f=>modeTap=f,(f,a)=>{ev('Chaos tap',{chaos_mode:mode,score});return f.apply(null,a)});
@@ -1297,12 +1299,60 @@ const LOG=(()=>{
  // ---- export button on the game-over card ----
  const box=document.createElement('div');box.innerHTML='<button class="ghost" id="xport"></button><p class="small" id="xnote"></p><button class="link" id="xclear">Clear the log</button>';
  $('again').insertAdjacentElement('afterend',box);
+// Flight recorder: sampled in ordinary flight time, independent of event exports.
+ const tapeKey='voyage_tape1';
+ let tape=null, samples=[],armed=false,clock=0;
+ try{
+  const v=JSON.parse(localStorage.getItem(tapeKey));
+  if(v && Array.isArray(v.path)&&v.path.length&&v.path.length<=6000&&v.path.every(Number.isFinite))tape=v;
+ }catch{}
+ box.insertAdjacentHTML('afterbegin',`<details id="rec" style="margin:10px auto;color:#71efff;max-width:320px">
+ <summary style="cursor:pointer;padding:9px">Flight Recorder</summary>
+ <canvas id="trace5" width="600" height="140" style="width:100%;background:#081228;border-radius:10px" aria-label="Altitude over flight time"></canvas>
+ <input type="range" aria-label="Flight time" id="seek5" min="0" style="width:95%">
+ <div id="read5" class="small"></div>
+ <label><input type="checkbox" id="echo5"> Ghost on next flight</label>
+ <p class="small">Last launch · first 10 min of normal flight only. Routes vary. Ghost hidden in reduced motion. Device only.</p>
+ <button class="link" id="erase5">Erase recording</button></details>`);
+ const seek=$('seek5'),echo=$('echo5');
+ function plot(){
+  const a=tape.path,i=+seek.value,c=$('trace5').getContext('2d'),x=j=>6+588*j/Math.max(1,a.length-1);
+  c.clearRect(0,0,600,140);c.beginPath();
+  a.forEach((y,j)=>c.lineTo(x(j),10+1.2*y));
+  c.strokeStyle='#55eaff';c.lineWidth=3;c.stroke();
+  c.fillStyle='#ffc155';c.beginPath();c.arc(x(i),10+1.2*a[i],7,0,7);c.fill();
+  $('read5').textContent=(i/10).toFixed(1)+' s · altitude '+(100-a[i])+'% · final score '+tape.score;
+  seek.setAttribute('aria-valuetext',$('read5').textContent);
+ }
+ seek.oninput=plot;
+ function persist(){try{if(tape)localStorage.setItem(tapeKey,JSON.stringify(tape));else localStorage.removeItem(tapeKey)}catch{}}
+ echo.onchange=()=>{tape.on=echo.checked;persist()};
+ $('erase5').onclick=()=>{tape=null;persist();$('rec').hidden=true};
+ function recordEnd(c){
+  if(!armed||c.practice||c.continued_from)return;
+  armed=false;
+  if(!samples.length)return;
+  tape={player:c.player,path:samples,score:c.final_score,on:false};persist();
+  $('rec').hidden=false;$('rec').open=false;echo.checked=false;
+  seek.max=seek.value=0;seek.max=samples.length-1;seek.value=seek.max;plot();
+ }
+ function sample(dt){
+  if(!armed||practice||mode||state!=='play')return;
+  if(samples.length<6000&&clock>=samples.length/10)samples.push(Math.max(0,Math.min(100,Math.round(ship.y))));
+  clock+=dt;
+ }
+ function ghost(){
+  if(!armed||practice||mode||state!=='play'||FX.calm||!tape?.on||tape.player!==pilot)return;
+  const y=tape.path[Math.floor(clock*10)];if(y===undefined)return;
+  X.save();X.translate((shipX()-6)*u,y*u);X.scale(u,u);X.strokeStyle='rgba(105,239,255,.66)';X.lineWidth=.46;
+  X.beginPath();X.moveTo(-2,-2);X.lineTo(2,0);X.lineTo(-2,2);X.stroke();X.restore();
+ }
  function label(){const n=runs.length,ev=runs.reduce((s,r)=>s+r.e.length,0);$('xport').textContent='Export event log';$('xport').disabled=!n;$('xclear').style.display=n?'':'none';
   $('xnote').textContent=n?n+(n===1?' run, ':' runs, ')+ev+' events on this device. Exports a .xes.gz file for process mining.':'No finished runs logged yet.'}
  $('xport').addEventListener('click',async e=>{e.stopPropagation();const r=await exportLog();$('xnote').textContent={shared:'Shared.',downloaded:'Saved to your downloads.',cancelled:'Export cancelled.',empty:'Nothing to export yet.'}[r]});
  $('xclear').addEventListener('click',e=>{e.stopPropagation();if($('xclear').dataset.sure){runs=[];save();delete $('xclear').dataset.sure;$('xclear').textContent='Clear the log';label()}else{$('xclear').dataset.sure='1';$('xclear').textContent='Tap again to delete all logged runs'}});
  label();
- return{tick,ev,xes:()=>xes(runs),get runs(){return runs},exportLog,markQuit(){quitFlag=true},mark(k,v){if(cur)cur.c[k]=v},end(reason){quitFlag=false;close(reason,false)}}})();
+ return{sample,ghost,tick,ev,xes:()=>xes(runs),get runs(){return runs},exportLog,markQuit(){quitFlag=true},mark(k,v){if(cur)cur.c[k]=v},end(reason){quitFlag=false;close(reason,false)}}})();
 // --- End run: stop on purpose and bank the score. The first tap pauses and asks, the second one ends the run.
 {const b=document.createElement('button');b.id='endrun';b.textContent='END';b.setAttribute('aria-label','End this run and keep the score');$('hud').appendChild(b);
  const q=document.createElement('button');q.className='link';q.id='endq';const QT='End the run and keep my score';q.textContent=QT;$('qnext').insertAdjacentElement('afterend',q);
