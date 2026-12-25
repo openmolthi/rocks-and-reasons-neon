@@ -1079,7 +1079,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='2026-12-25n',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='2026-12-25o',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -2006,8 +2006,8 @@ let bossOutcome='',bossLite=false;
   if(bad(want)||bad(M.y)){let best=want,bd=9;for(let y=.06;y<=.94;y+=.04){if(bad(y))continue;const d=Math.abs(y-M.y)+.4*Math.abs(y-want);if(d<bd){bd=d;best=y}}want=best}M.ty=want;
   M.auto=(M.auto||0)-1;if(M.auto<=0&&(ts.some(t=>Math.abs(t.y-M.y)*LC()<t.r)||M.drn.some(d=>Math.abs(d.y-M.y)<.05))){M.auto=8;press();down=false}}
  function bUpdate(dt){if(M.W!==W||M.H!==H)refit();modeT=MDUR;const f=slowF(),ft=dt*f,c=M.c;M.t+=ft;M.pt+=dt;M.cool-=dt;
-  // steering: a thumb stick (or the keys) moves the ship freely, sideways and back and forth; a mouse leads it
-  let ix=0,iy=0;if(auto)pilot();else{if(stick.id!=null){const d=Math.hypot(stick.dx,stick.dy);if(d>DEAD){const k=(d-DEAD)/(REACH-DEAD)/d;ix=stick.dx*k;iy=stick.dy*k}}   // a small dead zone, then analogue up to full speedix+=(keys.r?1:0)-(keys.l?1:0);iy+=(keys.d?1:0)-(keys.u?1:0);const m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m}}
+  // steering: a thumb stick (small dead zone, then analogue) or the keys move the ship freely, sideways and back and forth; a mouse leads it
+  let ix=0,iy=0;if(auto)pilot();else{if(stick.id!=null){const d=Math.hypot(stick.dx,stick.dy);if(d>DEAD){const k=(d-DEAD)/(REACH-DEAD)/d;ix=stick.dx*k;iy=stick.dy*k}}ix+=(keys.r?1:0)-(keys.l?1:0);iy+=(keys.d?1:0)-(keys.u?1:0);const m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m}}
   if(ix||iy){const v=440*dt;if(M.up){M.y+=ix*v/LC();M.sx-=iy*v/LA()}else{M.sx+=ix*v/LA();M.y+=iy*v/LC()}M.ty=M.y;M.txa=M.sx}M.lean=ix;
   M.ty=Math.max(.05,Math.min(.95,M.ty));M.txa=Math.max(.07,Math.min(.4,M.txa));const dy=M.ty-M.y,st=dt*1.7;M.y+=Math.abs(dy)<=st?dy:Math.sign(dy)*st;const dxa=M.txa-M.sx,sa=dt*1.1;M.sx+=Math.abs(dxa)<=sa?dxa:Math.sign(dxa)*sa;M.y=Math.max(.05,Math.min(.95,M.y));M.sx=Math.max(.07,Math.min(.4,M.sx));
   if(down&&M.ph!=='dying'&&M.ph!=='leave'){const was=M.charge;M.charge+=dt;if(was<HOLD&&M.charge>=HOLD)tone(260,FULL-HOLD,'sine',.05,1300);if(was<FULL&&M.charge>=FULL)tone(1568,.12,'square',.05)}
