@@ -7,26 +7,22 @@
 <meta name="theme-color" content="#080922">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="R&R Neon">
+<meta name="apple-mobile-web-app-title" content="R&R Voyage">
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<title>Rocks and Reasons Neon</title>
+<title>Rocks and Reasons Voyage</title>
 <meta name="description" content="Fly a small starship through an asteroid field with one button. When you crash, a trivia question is your second chance. Free, no sign-up, works offline.">
-<link rel="canonical" href="https://openmolthi.github.io/rocks-and-reasons-neon/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Rocks &amp; Reasons">
 <meta property="og:title" content="Rocks &amp; Reasons: fly with your reflexes, survive with your brain">
 <meta property="og:description" content="Fly a small starship through an asteroid field with one button. When you crash, a trivia question is your second chance. Free, no sign-up, works offline.">
-<meta property="og:url" content="https://openmolthi.github.io/rocks-and-reasons-neon/">
-<meta property="og:image" content="https://openmolthi.github.io/rocks-and-reasons-neon/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Rocks &amp; Reasons title over a neon planet and asteroid field">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Rocks &amp; Reasons">
 <meta name="twitter:description" content="Fly a small starship through an asteroid field with one button. When you crash, a trivia question is your second chance. Free, no sign-up, works offline.">
-<meta name="twitter:image" content="https://openmolthi.github.io/rocks-and-reasons-neon/og.jpg">
 <meta name="claude:search" content="A one-button arcade game for phones: tap to fire a small starship's thruster and fly it through gaps in an asteroid field. Bonus questions every 5 points earn stars, bombs, shields and slow-mo, floating buoys hand out questions, extras and colour switches, and short chaos modes switch in: a rock shooter, a brick breaker, a lane-hopping crossing and a top-down blade fight. When you crash, a multiple-choice trivia question about science, word origins, music, food, tennis, sci-fi or game history is your second chance, with a one-line explanation after each answer. Dark space look with drawn rocks, stars and a ringed planet. Similar to tap-to-fly endless runners and quiz games.">
 <style>
 :root{color-scheme:dark;--bg:#061419;--ink:#e8f4f1;--mute:#93b8b1;--acc:#ff6b4a;--teal:#3fd0c0;--card:#0c262d;--opt:#123a42}
@@ -592,7 +588,7 @@ const QS=[
 
 const $=id=>document.getElementById(id);
 const C=$('c'),X=C.getContext('2d');
-const LS={get(k,d){try{const v=localStorage.getItem('rr_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('rr_'+k,JSON.stringify(v))}catch(e){}}};
+const LS={get(k,d){try{const v=localStorage.getItem('voyage_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('voyage_'+k,JSON.stringify(v))}catch(e){}}};
 let best=LS.get('best',0),life=LS.get('life',{a:0,r:0}),muted=LS.get('muted',false),seen=new Set(LS.get('seen',[]));
 const used=new Set();
 let W,H,u,dpr,Wu;
@@ -683,7 +679,30 @@ const shipX=()=>Math.min(Wu*.3,32);
 const speed=()=>levelSpeed()*(slowT>0?.55:1);
 const spacing=()=>levelSpacing();
 
-function startRun(){flightT=0;level=1;buoys=[];buoyT=8;streak=0;palNext=R(40,60);if(palI)setPal(0,true);rampT=0;score=0;rightRun=0;gates=[];parts=[];ship={y:50,vy:0,a:0};inv=0;lives=0;starN=0;items={bomb:0,shield:0,slow:0};slowT=0;shieldT=0;nextQ=5;toastT=0;mode=null;modeOrder=[];nextChaos=15;readyMsg='Tap to fly';state='ready';show(null);hud();quip('start')}
+let continued=0,rescue=false,supplyAt=12;
+const codes=['','','NOVA','LYRA','DUST','VEGA','RING','WARP','ECHO','STAR','MOON'];
+const earned=()=>Math.min(10,Math.max(1,LS.get('port',1)|0));
+const dock=document.createElement('div');
+$('go').before(dock);
+function ports(){
+ const top=earned();dock.replaceChildren();
+ if(top<2)return;
+ function launch(n){if(state==='title'&&n>=2&&n<=earned()){au();startRun(n)}}
+ for(const [label,action] of [['Resume '+top+' · '+codes[top],()=>launch(top)],['Code',()=>{
+ const input=prompt('Local codes · zero points · unranked\n'+codes.slice(2,top+1).map((c,i)=>(i+2)+' '+c).join('   '));
+ if(input){const n=codes.indexOf(input.trim().toUpperCase());if(n<2||n>earned())alert('Code not earned here');else launch(n)}
+ }]]){
+ const b=document.createElement('button');b.textContent=label;b.style.cssText='background:#142441;color:#83ffff;border:1px solid;border-radius:12px;min-height:44px;padding:8px;font:bold 14px monospace';
+ b.onclick=e=>{e.stopPropagation();action()};dock.append(b)
+ }}
+ports();
+function resupply(){rescue=true;items.shield=Math.max(1,items.shield);buoyT=1;hud()}
+function checkpoint(n){
+ if(practice)return;
+ if(n>earned()){LS.set('port',n);ports()}
+ toast('L'+n+' · '+(earned()>=n?codes[n]:'Save unavailable')+(rescue?' · Rescue armed':''))
+}
+function startRun(port=1){continued=port>1?port:0;rescue=false;flightT=(port-1)*12+(port===10 ? .01 : 0);level=Math.min(port,9);supplyAt=port*12;buoys=[];buoyT=8;streak=0;palNext=R(40,60);if(palI)setPal(0,true);rampT=0;score=0;rightRun=0;gates=[];parts=[];ship={y:50,vy:0,a:0};inv=0;lives=0;starN=0;items={bomb:0,shield:0,slow:0};slowT=0;shieldT=0;nextQ=5;toastT=0;mode=null;modeOrder=[];nextChaos=15;if(continued)resupply();readyMsg=continued?'Continue '+port+' · unranked':'Tap to fly';state='ready';show(null);hud();quip('start')}
 function hud(){$('sc').textContent=state==='title'?'':score;$('best').textContent=best?'Best '+best:'';
  $('bar').classList.toggle('on',state==='play'||state==='ready'||state==='crash'||state==='ease');
  if(state==='title'||state==='over')$('quip').classList.remove('on');
@@ -743,8 +762,8 @@ function reward(){const opts=[['star',34],['bomb',24],['shield',29],['slow',13]]
 function resume(){nextQ=Math.max(nextQ,(Math.floor(score/5)+1)*5);readyMsg='Tap to fly';inv=.6;state='ready';show(null);hud()}
 $('qnext').addEventListener('click',()=>{if(qAct==='revive')revive();else if(qAct==='resume')resume();else gameOver()});
 function revive(){if(mode)nextChaos=score+20;mode=null;buoys=[];const sx=shipX();gates=gates.filter(g=>g.x<sx-CW-4||g.x>sx+40);ship={y:50,vy:0,a:0};parts=[];inv=2;slowT=0;shieldT=0;readyMsg='Extra life! Tap to fly';nextQ=Math.max(nextQ,(Math.floor(score/5)+1)*5);state='ready';show(null);hud()}
-function gameOver(){state='over';hud();const nb=score>best;if(nb){best=score;LS.set('best',best)}
- $('otitle').textContent=nb&&score>0?'New best!':'Run over';cardQuip('oquip',nb&&score>0?'best':'over');$('os').textContent=score;$('ob').textContent=best;$('oq').textContent=rightRun;
+function gameOver(){state='over';hud();const nb=!continued&&score>best;if(nb){best=score;LS.set('best',best)}
+ $('otitle').textContent=nb&&score>0?'New best!':continued?'Continued · L'+continued:'Run over';cardQuip('oquip',nb&&score>0?'best':'over');$('os').textContent=score;$('ob').textContent=best;$('oq').textContent=rightRun;
  $('ostats').textContent=life.a?'All time: '+life.r+' of '+life.a+' questions right.':'';show('over');hud()}
 $('go').addEventListener('click',()=>{au();startRun()});
 $('again').addEventListener('click',()=>{au();startRun()});
@@ -845,7 +864,7 @@ function update(dt){tick+=dt;const sp=(state==='play'?speed()*(mode?1:ramp()):st
  const v=speed()*ramp();for(const g of gates){g.x-=v*dt;for(const r of g.rocks)r.rot+=r.spin*dt}
  for(const b of buoys)b.x-=(v+2)*dt;buoys=buoys.filter(b=>b.x>-10);buoyT-=dt;
  gates=gates.filter(g=>g.x>-20);
- const lastX=gates.length?gates[gates.length-1].x:shipX()+20;if(!gates.length)gates.push(makeGate(Wu+6));else if(lastX<Wu+10-spacing()){const ng=makeGate(Math.max(lastX+spacing(),Wu+12));gates.push(ng);if(buoyT<=0&&score>=2){buoyT=R(8.5,13);makeBuoy(ng)}}
+ const lastX=gates.length?gates[gates.length-1].x:shipX()+20;if(!gates.length)gates.push(makeGate(Wu+6));else if(lastX<Wu+10-spacing()){const ng=makeGate(Math.max(lastX+spacing(),Wu+12));gates.push(ng);if(buoyT<=0&&score>=2){buoyT=level>=5?R(4,6):R(6,9);makeBuoy(ng)}}
  const sx=shipX();
  for(const g of gates){if(!g.passed&&g.x+CW/2<sx){g.passed=true;score++;SFX.point();if(g.minc<1.5&&g.fair){score++;toast('Close shave +1');quip('shave',true);tone(1200,.12,'triangle',.06,1800,.1)}hud()}}
  for(const b of buoys){const dx=b.x-sx,dy=b.y+Math.sin(tick*2.2+b.ph)*1.6-ship.y;if(dx*dx+dy*dy<4.6*4.6){buoys=buoys.filter(o=>o!==b);grabBuoy(b);if(state!=='play')return;break}}
@@ -876,36 +895,36 @@ function draw(){if(FX.on)X.clearRect(0,0,W,H);else{X.fillStyle=P.bg;X.fillRect(0
  if(flashT>0&&!FX.on){X.fillStyle='rgba('+P.glow+','+(flashT*.7)+')';X.fillRect(0,0,W,H)}}
 // ==== DIFFICULTY BEGIN ==== (levels by flight time, like a falling-block game. Source: src/difficulty.js)
 // Difficulty no longer follows the score. It follows the seconds actually spent flying (quiz cards, pauses and
-// chaos modes do not count). Nine levels of 12 seconds each; after level 9 comes overtime, where speed keeps
+// chaos modes do not count). ✦ auto-rescues one flight crash. Shield and rescue refill every 12s. Nine levels of 12 seconds each; after level 9 comes overtime, where speed keeps
 // rising and the gaps keep closing until nobody can survive. In overtime there is no second-chance question: a crash
 // costs a spare life, and with none left it ends the run (since 2026-12-25a; before, spare lives did not count). A run is therefore measured in points and seconds.
 let flightT=0,level=1;
 const LEVEL_SECONDS=12,
- LEVEL_SPEED=[28,31,34,38,42,47,52,58,65],     // scroll speed per level
- LEVEL_GAP=[31,30,29,28,27,25.5,24,22.5,21],   // opening between the rock columns
- LEVEL_SPACING=[52,51,50,48,47,45,44,42,40];   // distance between gates
+ LEVEL_SPEED=[28,31,34,37,40,43,46,48,50],     // scroll speed per level
+ LEVEL_GAP=[31,30,29,28,27,26,25,24,23],   // opening between the rock columns
+ LEVEL_SPACING=[52,51,50,48,47,46,46,45,45];   // distance between gates
 const overtime=()=>Math.max(0,flightT-LEVEL_SECONDS*9);
 // Bonus questions (every 5 points, and question buoys) only interrupt the early levels. From the level after this
 // one, the only question left is the second chance after a crash.
 const QUIZ_UNTIL_LEVEL=4;
 const bonusQuiz=()=>level<=QUIZ_UNTIL_LEVEL&&overtime()<=0;
-function levelSpeed(){return LEVEL_SPEED[level-1]+overtime()*2}
-function levelGap(){return Math.max(15,LEVEL_GAP[level-1]-overtime()*.25)}
+function levelSpeed(){return LEVEL_SPEED[level-1]+Math.min(6,overtime()*.1)}
+function levelGap(){return Math.max(21,LEVEL_GAP[level-1]-overtime()*.04)}
 function levelSpacing(){return LEVEL_SPACING[level-1]}
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const levelName=()=>overtime()>0?'Overtime':'Level '+level;
 const lvlEl=document.createElement('div');lvlEl.id='lvl';document.getElementById('hud').appendChild(lvlEl);
 let lvlShown='';
-function showLevel(){const on=state==='play'||state==='ready'||state==='ease'||state==='crash',t=on?levelName()+' · '+clock(flightT):'';if(t!==lvlShown){lvlShown=t;lvlEl.textContent=t}}
+function showLevel(){const on=state==='play'||state==='ready'||state==='ease'||state==='crash',t=on?(rescue?'✦ ':'')+levelName()+' · '+clock(flightT):'';if(t!==lvlShown){lvlShown=t;lvlEl.textContent=t}}
 // called once per frame of normal flight
-function tickLevel(dt){const was=overtime()>0;flightT+=dt;const nl=Math.min(9,1+Math.floor(flightT/LEVEL_SECONDS));
- if(nl>level){level=nl;toast(level===QUIZ_UNTIL_LEVEL+1?'Level '+level+': quiz only on a crash':'Level '+level);tone(660,.12,'square',.06,990);tone(990,.16,'square',.05,1320,.1);flashT=.22}
- else if(!was&&overtime()>0){toast('Overtime: spare lives only');tone(220,.5,'sawtooth',.07,110);flashT=.4}
+function tickLevel(dt){const was=overtime()>0;flightT+=dt;if(!practice&&flightT>=supplyAt){supplyAt+=12;resupply()}const nl=Math.min(9,1+Math.floor(flightT/LEVEL_SECONDS));
+ if(nl>level){level=nl;checkpoint(level);tone(660,.12,'square',.06,990);tone(990,.16,'square',.05,1320,.1);flashT=.22}
+ else if(!was&&overtime()>0){checkpoint(10);tone(220,.5,'sawtooth',.07,110);flashT=.4}
  showLevel()}
 {const h0=hud;hud=function(){h0();showLevel()};
  const note=document.createElement('p');note.className='small';note.id='otime';document.getElementById('again').insertAdjacentElement('beforebegin',note);
  const g0=gameOver;gameOver=function(){g0();note.textContent='Flight time '+clock(flightT)+' · reached '+levelName().toLowerCase()+'.'}}
-{const p=document.createElement('div');p.className='rule';p.innerHTML='<i>7</i><span>Nine levels of 12 flying seconds each, then overtime: faster, tighter, and no more questions. Each crash costs a spare life; with none left, the crash ends the run. You are measured in points and seconds.</span>';document.getElementById('go').insertAdjacentElement('beforebegin',p)}
+{const p=document.createElement('div');p.className='rule';p.innerHTML='<i>7</i><span>✦ auto-rescues one flight crash. Shield and rescue refill every 12s. Nine levels of 12 flying seconds each, then overtime: faster, tighter, and no more questions. Each crash costs a spare life; with none left, the crash ends the run. You are measured in points and seconds.</span>';document.getElementById('go').insertAdjacentElement('beforebegin',p)}
 // ==== DIFFICULTY END ====
 
 // ==== SPRITES BEGIN ==== (planet, rocks, ship and buoy artwork. Source: src/sprites.js)
@@ -1079,7 +1098,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='2026-12-25p',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='voyage-1.0',KEY='voyage_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -1103,7 +1122,7 @@ const LOG=(()=>{
  wrap(()=>startRun,f=>startRun=f,(f,a)=>{if(cur)close('abandoned');const r=f.apply(null,a);
   let standalone=false;try{standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true}catch(e){}
   cur={id:Math.random().toString(16).slice(2,10),t:Date.now(),e:[],c:{taps:0,gates_passed:0,questions_asked:0,answers_right:0,answers_wrong:0,hard_answers_right:0,best_streak:0,trivia_points:0,chaos_points:0,close_shaves:0,max_speed:0,crashes:0,revivals:0,chaos_modes:0,items_used:0,buoys_collected:0,rewards:0,colour_switches:0,
-   player:pilot,run_number:runs.length+1,screen:W+'x'+H,display_mode:standalone?'home screen app':'browser',look:FX.on?'webgl':'plain',game_version:VERSION,
+   continued_from:continued,player:pilot,run_number:runs.length+1,screen:W+'x'+H,display_mode:standalone?'home screen app':'browser',look:FX.on?'webgl':'plain',game_version:VERSION,
    start_weekday:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()],start_hour:new Date().getHours()}};
   lastTap=lastGate=Date.now();gateTaps=0;lastOk=null;chaos=null;ev('Run started',{best_before:best});return r});
  wrap(()=>flap,f=>flap=f,(f,a)=>{const now=Date.now(),o=flight();o.seconds_since_tap=n1((now-lastTap)/1000);lastTap=now;gateTaps++;ev('Thrust tap',o);return f.apply(null,a)});
@@ -1122,7 +1141,7 @@ const LOG=(()=>{
  wrap(()=>endChaos,f=>endChaos=f,(f,a)=>{if(chaos)ev('Chaos mode ended',{chaos_mode:MODES[chaos.m][0],ended_by:chaosEnd,points_gained:score-chaos.s,seconds:n1((Date.now()-chaos.t)/1000),play_seconds:n1(M&&M.t||0),score});chaos=null;return f.apply(null,a)});
  wrap(()=>revive,f=>revive=f,(f,a)=>{ev(lastOk===false||overtime()>0?'Spare life used':'Revived by right answer',{score,spare_lives:lives});return f.apply(null,a)});
  wrap(()=>resume,f=>resume=f,(f,a)=>{const r=f.apply(null,a);ev('Flight resumed',{score});lastTap=lastGate=Date.now();return r});
- wrap(()=>gameOver,f=>gameOver=f,(f,a)=>{const b0=best,r=f.apply(null,a),lastEv=cur&&cur.e.length?cur.e[cur.e.length-1][1]:'',why=quitFlag?'ended by player':lastEv==='Crash'?'crash in overtime':lastOk===false?'wrong answer':'run over';quitFlag=false;close(why,score>b0);return r});
+ wrap(()=>gameOver,f=>gameOver=f,(f,a)=>{const b0=best,r=f.apply(null,a),lastEv=cur&&cur.e.length?cur.e[cur.e.length-1][1]:'',why=quitFlag?'ended by player':lastEv==='Crash'?'crash in overtime':lastOk===false?'wrong answer':'run over';quitFlag=false;close(why,!continued&&score>b0);return r});
  // gates are scored inside the main update, so they are picked up here once per frame
  function tick(){if(!cur||state!=='play'||mode)return;for(const g of gates)if(g.passed&&!g.lg){g.lg=1;const now=Date.now();
   ev('Gate passed',{gate_number:cur.c.gates_passed+1,score,height:alt(),gap_offset:n1(g.gy-ship.y),clearance:g.minc===undefined?'':n1(g.minc),close_shave:!!(g.minc<1.5&&g.fair),taps_for_gate:gateTaps,seconds_for_gate:n1((now-lastGate)/1000),speed:n1(speed())});lastGate=now;gateTaps=0}}
@@ -1653,7 +1672,7 @@ const PLUS=(()=>{
  // ---------- share a run: a picture with the score, plus a sentence and the link
  const shareBtn=el('button',{class:'ghost',id:'share',type:'button'},'Share this run'),shareNote=el('p',{class:'small',id:'sharenote','aria-live':'polite'});
  let card=null;const art=new Image();art.src='neon/orbit.webp';
- function shareText(){const n=runQ.filter(q=>q.ok!=null),r=n.filter(q=>q.ok).length;return(pilot?pilot+' scored ':'I scored ')+score+' in Rocks & Reasons ('+levelName().toLowerCase()+', '+clock(flightT)+' in the air'+(n.length?', '+r+' of '+n.length+' questions right':'')+'). Can you beat it?'}
+ function shareText(){const n=runQ.filter(q=>q.ok!=null),r=n.filter(q=>q.ok).length;return(continued?'Continued · ':'')+(pilot?pilot+' scored ':'I scored ')+score+' in Rocks & Reasons ('+levelName().toLowerCase()+', '+clock(flightT)+' in the air'+(n.length?', '+r+' of '+n.length+' questions right':'')+'). Can you beat it?'}
  function drawCard(){const c=document.createElement('canvas'),g=c.getContext('2d'),Wc=c.width=1080,Hc=c.height=1080;g.fillStyle='#080922';g.fillRect(0,0,Wc,Hc);
   if(art.naturalWidth){const w=Hc*art.width/art.height;g.globalAlpha=.6;g.drawImage(art,(Wc-w)*.8,0,w,Hc);g.globalAlpha=1}
   const sh=g.createLinearGradient(0,0,0,Hc);sh.addColorStop(0,'rgba(8,9,34,.75)');sh.addColorStop(.45,'rgba(8,9,34,.25)');sh.addColorStop(1,'rgba(8,9,34,.92)');g.fillStyle=sh;g.fillRect(0,0,Wc,Hc);
@@ -1667,7 +1686,7 @@ const PLUS=(()=>{
  shareBtn.addEventListener('click',async e=>{e.stopPropagation();const text=shareText();
   try{if(navigator.share){const f=card&&new File([card],'rocks-and-reasons-'+score+'.png',{type:'image/png'});
     if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:text+' '+HOME});shareNote.textContent='Shared.';return}
-    await navigator.share({text,url:HOME});shareNote.textContent='Shared.';return}}catch(err){if(err&&err.name==='AbortError'){shareNote.textContent='';return}}
+    await navigator.share({text});shareNote.textContent='Shared.';return}}catch(err){if(err&&err.name==='AbortError'){shareNote.textContent='';return}}
   try{await navigator.clipboard.writeText(text+' '+HOME);shareNote.textContent='Copied. Paste it into a message.'}catch(err){shareNote.textContent=text+' '+HOME}});
  $('again').insertAdjacentElement('afterend',shareBtn);shareBtn.insertAdjacentElement('afterend',shareNote);shareNote.insertAdjacentElement('afterend',recap);
  function countUp(e,to){if(calm||!to||!e)return;const t0=performance.now(),d=Math.min(1100,350+to*18);const f=t=>{const k=Math.min(1,(t-t0)/d);if(state!=='over')return;e.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f);else e.textContent=to};e.textContent=0;requestAnimationFrame(f)}
@@ -2194,7 +2213,7 @@ let bossOutcome='',bossLite=false,bossPractice=null;
    const fly=!mode&&state==='play';
    if(b.state==='ready'&&state==='play'&&!mode&&flightT<.3&&score===0){say('GO!','#7dfcff',1);rush=.8}
    if(!mode&&!b.mode&&score>b.score&&(state==='play'||state==='ease')&&(b.state==='play'||b.state==='ease')){const was=combo;combo+=score-b.score;for(const[n,t,c]of[[5,'5 IN A ROW!','#7dfcff'],[10,'10! UNSTOPPABLE','#ffd65e'],[20,'20! LEGENDARY','#ff7ab8'],[35,'35! OUT OF THIS WORLD','#ffffff']])if(was<n&&combo>=n)say(t,c,n>=20)}
-   if(!recordSaid&&!practice&&best0>0&&score>best0&&(state==='play'||state==='ready')){recordSaid=true;say('NEW RECORD!','#ffd65e',1);const[x,y]=shipPos();boomFx(x,y,'#ffd65e',30,20)}
+   if(!recordSaid&&!continued&&!practice&&best0>0&&score>best0&&(state==='play'||state==='ready')){recordSaid=true;say('NEW RECORD!','#ffd65e',1);const[x,y]=shipPos();boomFx(x,y,'#ffd65e',30,20)}
    if(level>b.level&&fly){rush=.8;if(!fleet)fleet={t:0,d:2.2,y:.2}}
    if(!b.ot&&overtime()>0)rush=.8;
    if(state==='play'||state==='ready'){if(lives>b.lives)say('1-UP!','#ff7ab8',1);else if(items.bomb>b.bomb)say('BOMB ARMED','#ff7ab8');else if(items.shield>b.shield)say('SHIELD READY','#84ffff');else if(items.slow>b.slow)say('SLOW-MO LOADED','#b39bff')}
@@ -2216,8 +2235,8 @@ let bossOutcome='',bossLite=false,bossPractice=null;
 var practice=null;   // `var` on purpose: blocks earlier in this script read it (plus.js, epic.js)
 {const ROUNDS=['blast','brick','hop','blade','trail','rift','retro'].filter(m=>MODES[m]),KIT={chaos:{bomb:1,shield:1,slow:1},boss:{bomb:2,shield:2,slow:2}};
  const KEEP=['best','life','seen','got','miss','runn','hints'];   // saved progress; sound switches and the pilot name stay the player's to change
- const snap=()=>{const o={};for(const k of KEEP){try{o[k]=localStorage.getItem('rr_'+k)}catch(e){o[k]=null}}return o};
- const putBack=o=>{for(const k of KEEP){try{if(localStorage.getItem('rr_'+k)!==o[k]){if(o[k]==null)localStorage.removeItem('rr_'+k);else localStorage.setItem('rr_'+k,o[k])}}catch(e){}}};
+ const snap=()=>{const o={};for(const k of KEEP){try{o[k]=localStorage.getItem('voyage_'+k)}catch(e){o[k]=null}}return o};
+ const putBack=o=>{for(const k of KEEP){try{if(localStorage.getItem('voyage_'+k)!==o[k]){if(o[k]==null)localStorage.removeItem('voyage_'+k);else localStorage.setItem('voyage_'+k,o[k])}}catch(e){}}};
  const WHY={hit:'you got hit','orb lost':'orb lost','point lost':'pong point lost',invaded:'the invaders landed',cleared:'cleared','port missed':'port missed'};
  const pts=n=>n+(n===1?' point':' points');
  let last='',opener=null;
@@ -2257,6 +2276,7 @@ var practice=null;   // `var` on purpose: blocks earlier in this script read it 
  opener.addEventListener('click',e=>{e.stopPropagation();au();if(state==='title')openMenu()});
  RR_DEBUG.practice=()=>({on:!!practice,id:practice?practice.id:'',name:practice?practice.name:'',menu:pc.classList.contains('on'),note:$('prnote').textContent,last,kit:KIT,rounds:ROUNDS.slice()})}
 // ==== PRACTICE END ====
+{const hit=crash;crash=function(){if(rescue&&!practice&&!mode){rescue=false;shieldT=3;ship.y=50;ship.vy=0;toast('Rescue pulse · 3s');hud();return}return hit.apply(null,arguments)}}
 
 // Presentation only. Keep this bridge after all shipping UI and log wrappers.
 const arcade = createArcade(X, () => ({

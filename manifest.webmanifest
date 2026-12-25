@@ -1,6 +1,6 @@
 {
-  "name": "Rocks and Reasons Neon",
-  "short_name": "R&R Neon",
+  "name": "Rocks and Reasons Voyage",
+  "short_name": "R&R Voyage",
   "description": "One-button starship arcade game with trivia second chances. Works offline.",
   "start_url": "./index.html",
   "scope": "./",

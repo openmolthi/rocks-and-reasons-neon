@@ -1,6 +1,6 @@
 // Rocks and Reasons service worker: keeps the whole game available offline.
 // Bump VERSION whenever any cached file changes, so phones pick up the new build.
-const VERSION = 'rr-neon-2026-12-25-16';
+const VERSION = 'voyage-2026-12-25-v1';
 const FILES = [
   './',
   './index.html',
@@ -32,7 +32,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== VERSION && /^rr-neon-/.test(key)).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key !== VERSION && /^voyage-/.test(key)).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -41,6 +41,7 @@ self.addEventListener('activate', (event) => {
 // cached copy in the background so the next launch has the latest build.
 self.addEventListener('fetch', (event) => {
   const request = event.request;
+  if (request.url.startsWith(new URL('demo/', self.registration.scope).href)) return;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   event.respondWith(
     caches.open(VERSION).then((cache) =>
