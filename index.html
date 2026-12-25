@@ -1079,7 +1079,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='2026-12-25k',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='2026-12-25l',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -1951,7 +1951,7 @@ let bossOutcome='',bossLite=false;
  const drawAward=()=>{const pool=AK.filter(k=>k==='life'||items[k]<3);return pool[Math.floor(rnd()*pool.length)]};
  const aw=document.createElement('div');aw.id='award';aw.setAttribute('aria-hidden','true');aw.innerHTML='<i></i><b></b>';document.body.appendChild(aw);
  const face=k=>{const sv=k==='life'?null:$(AW[k][2]).querySelector('svg');aw.firstChild.innerHTML=sv?sv.outerHTML:'<span>♥</span>';aw.style.setProperty('--c',AW[k][1])};
- function awardStep(dt){const k=M.award,t0=M.pt-dt,t=M.pt,calm=FX.calm,h=at(M.heart.p,lay());
+ function awardStep(dt){const sp=M.awards.length?1.45:1,k=M.award,t0=(M.pt-dt)*sp,t=M.pt*sp,calm=FX.calm,h=at(M.heart.p,lay());
   if(t0<=0){aw.className='';aw.style.transform='';aw.lastChild.textContent='';aw.style.left=Math.max(70,Math.min(W-70,h.px))+'px';aw.style.top=Math.max(M.ay+70,Math.min(M.ay+M.ah-90,h.py))+'px';if(!calm)aw.classList.add('on')}
   if(t<.75){const i=Math.floor(t/.09);if(i!==Math.floor(t0/.09)||t0<=0){face(AK[i%4]);tone(700+(i%4)*120,.04,'square',.035)}}
   else if(t0<.75){face(k);aw.lastChild.textContent=AW[k][0];aw.classList.add('won');[784,988,1319,1568].forEach((q,j)=>tone(q,.14,'square',.06,0,j*.07));const[x,y]=[parseFloat(aw.style.left),parseFloat(aw.style.top)];burst(x/u,y/u,22,AW[k][1]);if(!calm&&FX.on)FX.shock=.02}
@@ -2123,7 +2123,7 @@ let bossOutcome='',bossLite=false;
  addEventListener('keydown',e=>{if(mode!=='boss'||state!=='play'||(e.target&&e.target.tagName==='INPUT'))return;const k=e.key.toLowerCase(),a=k==='arrowup'||k==='w'||k==='arrowleft'||k==='a'?'u':k==='arrowdown'||k==='s'||k==='arrowright'||k==='d'?'d':k===' '||k==='enter'||k==='f'?'x':0;if(!a)return;e.preventDefault();e.stopImmediatePropagation();if(a==='x'){if(!e.repeat)press()}else keys[a]=true},true);
  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowup'||k==='w'||k==='arrowleft'||k==='a')delete keys.u;if(k==='arrowdown'||k==='s'||k==='arrowright'||k==='d')delete keys.d;if((k===' '||k==='enter'||k==='f')&&mode==='boss')release()});
  RR_DEBUG.boss=()=>{if(mode!=='boss'||M.ax==null)return null;const L=lay(),im=art(M.i,pick[M.i]);return{n:M.i+1,name:M.c.name,look:pick[M.i],style:M.look.style,up:M.up,art:!!(im.complete&&im.naturalWidth),sprite:[L.l,L.t,L.w,L.h],ph:M.ph,t:M.t,hull:M.hull,y:M.y,ship:P(SX,M.y),hp:total(),full:full(),open:open(),box:[M.ax,M.ay,M.aw,M.ah],targets:targets().map(t=>[t.x,t.y,t.o.hp,t.px,t.py,t.r]),fired:M.fired,blasted:M.blasted,lastBlast:M.lastBlast,charge:M.charge,power:power(),bullets:M.bul.length,laser:!!M.laser,drones:M.drn.length,fx:M.fx.length,rings:M.rings.length,kick:M.kick,volley:M.volley,lite:bossLite}};
- RR_DEBUG.bossAuto=v=>{auto=!!v};RR_DEBUG.bossHit=()=>{if(mode==='boss'){inv=0;shieldT=0;hurt()}};RR_DEBUG.bossKill=()=>{if(mode==='boss'&&M.ph==='fight'){for(const c of M.cores)c.hp=0;M.heart.hp=1;hit(targets()[0],1)}};RR_DEBUG.bossDone=()=>done.slice();RR_DEBUG.bossCalm=()=>{if(mode==='boss'){M.shotT=M.laserT=M.drnT=1e9;clear()}};RR_DEBUG.bossLook=v=>{force=v||'';return pick.slice()};RR_DEBUG.bossPick=()=>pick.slice();RR_DEBUG.bossPainted=true;RR_DEBUG.bossWon=()=>won.slice();RR_DEBUG.bossAwardSample=(n,full)=>{const keep=items,c={};items=full?{bomb:3,shield:0,slow:0}:{bomb:0,shield:0,slow:0};for(let i=0;i<n;i++){const k=drawAward();c[k]=(c[k]||0)+1}items=keep;return c}}
+ RR_DEBUG.bossAuto=v=>{auto=!!v};RR_DEBUG.bossHit=()=>{if(mode==='boss'){inv=0;shieldT=0;hurt()}};RR_DEBUG.bossKill=()=>{if(mode==='boss'&&M.ph==='fight'){for(const c of M.cores)c.hp=0;M.heart.hp=1;hit(targets()[0],1)}};RR_DEBUG.bossDone=()=>done.slice();RR_DEBUG.bossCalm=()=>{if(mode==='boss'){M.shotT=M.laserT=M.drnT=1e9;clear()}};RR_DEBUG.bossLook=v=>{force=v||'';return pick.slice()};RR_DEBUG.bossPick=()=>pick.slice();RR_DEBUG.bossPainted=true;RR_DEBUG.bossOpen=()=>{if(mode==='boss'&&M.ph==='fight')for(const c of M.cores)c.hp=0};RR_DEBUG.bossWon=()=>won.slice();RR_DEBUG.bossAwardSample=(n,full)=>{const keep=items,c={};items=full?{bomb:3,shield:0,slow:0}:{bomb:0,shield:0,slow:0};for(let i=0;i<n;i++){const k=drawAward();c[k]=(c[k]||0)+1}items=keep;return c}}
 // ==== BOSS END ====
 // ==== EPIC BEGIN ==== Presentation only: arcade-shooter staging laid over the game. It reads game values and never
 // changes them (no rules, scoring, controls or Math.random). Rushing grid floor and skyline behind the flight,
