@@ -641,7 +641,7 @@ function setPal(i,silent){palI=i;P=PALS[i];palT=i?20:0;flashT=silent?0:.6;docume
 function randPal(){let i;do i=1+Math.floor(Math.random()*(PALS.length-1));while(i===palI);setPal(i)}
 
 // ---- floating buoys between gates ----
-const BUOY={q:30,gift:42,prism:28};
+const BUOY={q:28,gift:46,prism:26};
 function makeBuoy(g){let t=Math.random()*100,k='gift';for(const b in BUOY){if((t-=BUOY[b])<0){k=b;break}}if(k==='q'&&!bonusQuiz())k='gift';buoys.push({k,x:g.x+spacing()*.5,y:Math.max(16,Math.min(88,g.gy+R(-4,4))),ph:R(0,6.28)})}
 function grabBuoy(b){burst(b.x,b.y,14,b.k==='q'?'#3fd0c0':b.k==='gift'?'#ffd166':'#ff6b9d');
  if(b.k==='prism'){randPal();return}
@@ -737,7 +737,7 @@ $('opts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
  $('qres').textContent=msg;$('qnext').textContent=qAct==='over'?'See your score':'Keep flying';
  $('why').textContent=curQ[5];$('why').classList.add('on');const n=$('qnext');n.style.display='block';hud();
  setTimeout(()=>n.scrollIntoView({block:'nearest'}),30)});
-function reward(){const opts=[['star',40],['bomb',20],['shield',25],['slow',15]].filter(([k])=>k==='star'||items[k]<3);let t=Math.random()*opts.reduce((a,o)=>a+o[1],0),k='star';for(const o of opts){if((t-=o[1])<0){k=o[0];break}}
+function reward(){const opts=[['star',34],['bomb',24],['shield',29],['slow',13]].filter(([k])=>k==='star'||items[k]<3);let t=Math.random()*opts.reduce((a,o)=>a+o[1],0),k='star';for(const o of opts){if((t-=o[1])<0){k=o[0];break}}
  lastR=k;if(k==='star'){starN++;if(starN>=3){starN-=3;lives++;lastR='life';return'a third star, which makes an extra life'}return'a star ('+starN+' of 3 toward a life)'}
  items[k]++;return{bomb:'a bomb that clears the asteroids on screen',shield:'a shield: 5 seconds of invincibility',slow:'slow-mo: 6 seconds at half speed'}[k]}
 function resume(){nextQ=Math.max(nextQ,(Math.floor(score/5)+1)*5);readyMsg='Tap to fly';inv=.6;state='ready';show(null);hud()}
@@ -833,7 +833,7 @@ function update(dt){tick+=dt;const sp=(state==='play'?speed()*(mode?1:ramp()):st
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=30*dt;p.l-=dt}parts=parts.filter(p=>p.l>0);
  if(flame>0)flame-=dt;if(toastT>0)toastT-=dt;if(state==='play'){if(inv>0)inv-=dt;if(slowT>0)slowT-=dt;if(shieldT>0)shieldT-=dt}
  if(state==='title'||state==='ready'){ship.y=(state==='title'?50:ship.y)+Math.sin(tick*3)*.04;ship.a=Math.sin(tick*2)*.08;return}
- if(state==='crash'){crashT+=dt;ship.vy+=120*dt;ship.y+=ship.vy*dt;ship.a+=dt*6;if(crashT>.9){if(mode)chaosOut('hit');else if(overtime()>0)gameOver();else askQ('crash')}return}
+ if(state==='crash'){crashT+=dt;ship.vy+=120*dt;ship.y+=ship.vy*dt;ship.a+=dt*6;if(crashT>.9){if(mode)chaosOut('hit');else if(overtime()>0){if(lives>0){lives--;revive();readyMsg='Spare life used: '+lives+' left. Tap to fly'}else gameOver()}else askQ('crash')}return}
  if(state==='ease'){easeT+=dt;const k=Math.max(0,1-easeT/EASE),sdt=dt*k*k,v=speed();ship.vy*=Math.pow(.04,dt);ship.y=Math.max(4,Math.min(96,ship.y+ship.vy*sdt));ship.a*=Math.pow(.1,dt);for(const g of gates){g.x-=v*sdt;for(const r of g.rocks)r.rot+=r.spin*sdt}for(const b of buoys)b.x-=v*sdt;if(easeT>=EASE)askQ(qPend);return}
  if(state!=='play')return;
  if(mode){modeT-=dt;updateMode(dt);if(state==='play'&&modeT<=0)endChaos();return}
@@ -845,7 +845,7 @@ function update(dt){tick+=dt;const sp=(state==='play'?speed()*(mode?1:ramp()):st
  const v=speed()*ramp();for(const g of gates){g.x-=v*dt;for(const r of g.rocks)r.rot+=r.spin*dt}
  for(const b of buoys)b.x-=(v+2)*dt;buoys=buoys.filter(b=>b.x>-10);buoyT-=dt;
  gates=gates.filter(g=>g.x>-20);
- const lastX=gates.length?gates[gates.length-1].x:shipX()+20;if(!gates.length)gates.push(makeGate(Wu+6));else if(lastX<Wu+10-spacing()){const ng=makeGate(Math.max(lastX+spacing(),Wu+12));gates.push(ng);if(buoyT<=0&&score>=2){buoyT=R(9,14);makeBuoy(ng)}}
+ const lastX=gates.length?gates[gates.length-1].x:shipX()+20;if(!gates.length)gates.push(makeGate(Wu+6));else if(lastX<Wu+10-spacing()){const ng=makeGate(Math.max(lastX+spacing(),Wu+12));gates.push(ng);if(buoyT<=0&&score>=2){buoyT=R(8.5,13);makeBuoy(ng)}}
  const sx=shipX();
  for(const g of gates){if(!g.passed&&g.x+CW/2<sx){g.passed=true;score++;SFX.point();if(g.minc<1.5&&g.fair){score++;toast('Close shave +1');quip('shave',true);tone(1200,.12,'triangle',.06,1800,.1)}hud()}}
  for(const b of buoys){const dx=b.x-sx,dy=b.y+Math.sin(tick*2.2+b.ph)*1.6-ship.y;if(dx*dx+dy*dy<4.6*4.6){buoys=buoys.filter(o=>o!==b);grabBuoy(b);if(state!=='play')return;break}}
@@ -877,8 +877,8 @@ function draw(){if(FX.on)X.clearRect(0,0,W,H);else{X.fillStyle=P.bg;X.fillRect(0
 // ==== DIFFICULTY BEGIN ==== (levels by flight time, like a falling-block game. Source: src/difficulty.js)
 // Difficulty no longer follows the score. It follows the seconds actually spent flying (quiz cards, pauses and
 // chaos modes do not count). Nine levels of 12 seconds each; after level 9 comes overtime, where speed keeps
-// rising and the gaps keep closing until nobody can survive. Overtime is sudden death: a crash ends the run with no
-// second-chance question and spare lives do not count. A run is therefore measured in points and seconds.
+// rising and the gaps keep closing until nobody can survive. In overtime there is no second-chance question: a crash
+// costs a spare life, and with none left it ends the run (since 2026-12-25a; before, spare lives did not count). A run is therefore measured in points and seconds.
 let flightT=0,level=1;
 const LEVEL_SECONDS=12,
  LEVEL_SPEED=[28,31,34,38,42,47,52,58,65],     // scroll speed per level
@@ -900,12 +900,12 @@ function showLevel(){const on=state==='play'||state==='ready'||state==='ease'||s
 // called once per frame of normal flight
 function tickLevel(dt){const was=overtime()>0;flightT+=dt;const nl=Math.min(9,1+Math.floor(flightT/LEVEL_SECONDS));
  if(nl>level){level=nl;toast(level===QUIZ_UNTIL_LEVEL+1?'Level '+level+': quiz only on a crash':'Level '+level);tone(660,.12,'square',.06,990);tone(990,.16,'square',.05,1320,.1);flashT=.22}
- else if(!was&&overtime()>0){toast('Overtime: sudden death');tone(220,.5,'sawtooth',.07,110);flashT=.4}
+ else if(!was&&overtime()>0){toast('Overtime: spare lives only');tone(220,.5,'sawtooth',.07,110);flashT=.4}
  showLevel()}
 {const h0=hud;hud=function(){h0();showLevel()};
  const note=document.createElement('p');note.className='small';note.id='otime';document.getElementById('again').insertAdjacentElement('beforebegin',note);
  const g0=gameOver;gameOver=function(){g0();note.textContent='Flight time '+clock(flightT)+' · reached '+levelName().toLowerCase()+'.'}}
-{const p=document.createElement('div');p.className='rule';p.innerHTML='<i>7</i><span>Nine levels of 12 flying seconds each, then overtime: faster, tighter, and one crash ends the run. You are measured in points and seconds.</span>';document.getElementById('go').insertAdjacentElement('beforebegin',p)}
+{const p=document.createElement('div');p.className='rule';p.innerHTML='<i>7</i><span>Nine levels of 12 flying seconds each, then overtime: faster, tighter, and no more questions. Each crash costs a spare life; with none left, the crash ends the run. You are measured in points and seconds.</span>';document.getElementById('go').insertAdjacentElement('beforebegin',p)}
 // ==== DIFFICULTY END ====
 
 // ==== SPRITES BEGIN ==== (planet, rocks, ship and buoy artwork. Source: src/sprites.js)
@@ -1079,7 +1079,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='2026-12-24b',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='2026-12-25a',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -1087,7 +1087,7 @@ const LOG=(()=>{
  function flight(){const g=nextGate(),o={height:alt(),climb_rate:n1(-ship.vy),score};if(g){o.gate_distance=n1(g.x-shipX());o.gap_offset=n1(g.gy-ship.y)}return o}
  function ev(name,attrs){if(!cur||cur.e.length>=MAX_EVENTS)return;const c=cur.c,now=Date.now(),a=attrs||{};
   // context on every event, so any chart can group or filter by it
-  const o={run_seconds:n1((now-cur.t)/1000),flight_seconds:n1(flightT),level:overtime()>0?10:level,level_name:levelName(),score,lives,phase:state==='quiz'?'question':mode?'chaos mode':'flight',gate_attempt:c.gates_passed+1,speed:n1(speed())};
+  const o={run_seconds:n1((now-cur.t)/1000),flight_seconds:n1(flightT),level:overtime()>0?10:level,level_name:levelName(),score,lives,phase:state==='quiz'?'question':mode==='boss'?'boss level':mode?'chaos mode':'flight',gate_attempt:c.gates_passed+1,speed:n1(speed())};
   for(const k in a)o[k]=a[k];cur.e.push([now,name,o]);
   if(name==='Thrust tap')c.taps++;else if(name==='Gate passed'){c.gates_passed++;if(a.close_shave)c.close_shaves++;if(a.speed>c.max_speed)c.max_speed=a.speed}
   else if(name==='Question asked')c.questions_asked++;
@@ -1120,7 +1120,7 @@ const LOG=(()=>{
  wrap(()=>grabBuoy,f=>grabBuoy=f,(f,a)=>{ev('Buoy collected',Object.assign({buoy:{q:'question',gift:'gift',prism:'prism'}[a[0].k]},flight()));return f.apply(null,a)});
  wrap(()=>startChaos,f=>startChaos=f,(f,a)=>{const r=f.apply(null,a);chaos={m:mode,s:score,t:Date.now()};ev('Chaos mode started',{chaos_mode:MODES[mode][0],score});return r});
  wrap(()=>endChaos,f=>endChaos=f,(f,a)=>{if(chaos)ev('Chaos mode ended',{chaos_mode:MODES[chaos.m][0],ended_by:chaosEnd,points_gained:score-chaos.s,seconds:n1((Date.now()-chaos.t)/1000),score});chaos=null;return f.apply(null,a)});
- wrap(()=>revive,f=>revive=f,(f,a)=>{ev(lastOk===false?'Spare life used':'Revived by right answer',{score,spare_lives:lives});return f.apply(null,a)});
+ wrap(()=>revive,f=>revive=f,(f,a)=>{ev(lastOk===false||overtime()>0?'Spare life used':'Revived by right answer',{score,spare_lives:lives});return f.apply(null,a)});
  wrap(()=>resume,f=>resume=f,(f,a)=>{const r=f.apply(null,a);ev('Flight resumed',{score});lastTap=lastGate=Date.now();return r});
  wrap(()=>gameOver,f=>gameOver=f,(f,a)=>{const b0=best,r=f.apply(null,a),lastEv=cur&&cur.e.length?cur.e[cur.e.length-1][1]:'',why=quitFlag?'ended by player':lastEv==='Crash'?'crash in overtime':lastOk===false?'wrong answer':'run over';quitFlag=false;close(why,score>b0);return r});
  // gates are scored inside the main update, so they are picked up here once per frame
@@ -1153,7 +1153,7 @@ const LOG=(()=>{
  $('xport').addEventListener('click',async e=>{e.stopPropagation();const r=await exportLog();$('xnote').textContent={shared:'Shared.',downloaded:'Saved to your downloads.',cancelled:'Export cancelled.',empty:'Nothing to export yet.'}[r]});
  $('xclear').addEventListener('click',e=>{e.stopPropagation();if($('xclear').dataset.sure){runs=[];save();delete $('xclear').dataset.sure;$('xclear').textContent='Clear the log';label()}else{$('xclear').dataset.sure='1';$('xclear').textContent='Tap again to delete all logged runs'}});
  label();
- return{tick,xes:()=>xes(runs),get runs(){return runs},exportLog,markQuit(){quitFlag=true}}})();
+ return{tick,ev,xes:()=>xes(runs),get runs(){return runs},exportLog,markQuit(){quitFlag=true}}})();
 // --- End run: stop on purpose and bank the score. The first tap pauses and asks, the second one ends the run.
 {const b=document.createElement('button');b.id='endrun';b.textContent='END';b.setAttribute('aria-label','End this run and keep the score');$('hud').appendChild(b);
  const q=document.createElement('button');q.className='link';q.id='endq';const QT='End the run and keep my score';q.textContent=QT;$('qnext').insertAdjacentElement('afterend',q);
@@ -1167,7 +1167,7 @@ const LOG=(()=>{
 {const keys={uBomb:'1 · Z',uShield:'2 · X',uSlow:'3 · C'};for(const id in keys)$(id).dataset.key=keys[id];
  const p=document.createElement('p');p.className='small desk';p.textContent='Keyboard: Space to thrust. 1 2 3 or Z X C for bomb, shield and slow-mo. Arrow keys or WASD in Lane Hop.';$('go').insertAdjacentElement('beforebegin',p)}
 // test-only hooks used by tools/log_test.js
-RR_DEBUG.log=LOG;RR_DEBUG.resumeOnRock=()=>{for(const g of gates)g.x=shipX()+2;resume();return Math.min(...gates.map(g=>g.x-9-shipX()))};RR_DEBUG.end=()=>gameOver();RR_DEBUG.safe=s=>{inv=s};RR_DEBUG.time=s=>{flightT=s;level=Math.min(9,1+Math.floor(s/LEVEL_SECONDS))};RR_DEBUG.diff=()=>({level,flightT,name:levelName(),speed:speed(),gap:levelGap(),spacing:spacing(),hud:lvlEl.textContent});RR_DEBUG.hop=()=>{if(mode!=='hop'){modeOrder=['hop'];nextChaos=score}return mode==='hop'?{x:M.hx,tx:M.htx,y:M.y,lane:M.lane,w:Wu}:null};RR_DEBUG.give=()=>{items={bomb:2,shield:2,slow:2};hud();return items};
+RR_DEBUG.log=LOG;RR_DEBUG.resumeOnRock=()=>{for(const g of gates)g.x=shipX()+2;resume();return Math.min(...gates.map(g=>g.x-9-shipX()))};RR_DEBUG.end=()=>gameOver();RR_DEBUG.safe=s=>{inv=s};RR_DEBUG.time=s=>{flightT=s;level=Math.min(9,1+Math.floor(s/LEVEL_SECONDS))};RR_DEBUG.diff=()=>({level,flightT,name:levelName(),speed:speed(),gap:levelGap(),spacing:spacing(),hud:lvlEl.textContent});RR_DEBUG.hop=()=>{if(mode!=='hop'){modeOrder=['hop'];nextChaos=score}return mode==='hop'?{x:M.hx,tx:M.htx,y:M.y,lane:M.lane,w:Wu}:null};RR_DEBUG.give=()=>{items={bomb:2,shield:2,slow:2};hud();return items};RR_DEBUG.lives=n=>{lives=n;hud();return lives};RR_DEBUG.rewardSample=n=>{const c={};for(let i=0;i<n;i++){items={bomb:0,shield:0,slow:0};starN=0;lives=0;reward();c[lastR]=(c[lastR]||0)+1}items={bomb:0,shield:0,slow:0};starN=0;lives=0;hud();return c};RR_DEBUG.buoySample=n=>{const c={},b0=buoys,q0=bonusQuiz();for(let i=0;i<n;i++){buoys=[];makeBuoy({x:0,gy:50});c[buoys[0].k]=(c[buoys[0].k]||0)+1}buoys=b0;return{c,bonusQuiz:q0}};
 // ==== LOG END ====
 
 // ==== PLAY BEGIN ==== (bomb shockwave, chaos-mode rules, player name. Source: src/play.js)
@@ -1416,7 +1416,7 @@ const PLUS=(()=>{
 
  // ---------- music: a small step sequencer. Layers join as the level rises; the scene picks key, tempo and pattern.
  const mtof=m=>440*Math.pow(2,(m-69)/12);
- const PROG={title:[[57,1],[53,0],[48,0],[55,0]],flight:[[57,1],[53,0],[48,0],[55,0]],chaos:[[52,1],[48,0],[50,0],[47,1]],retro:[[48,0],[55,0],[57,1],[53,0]],rift:[[50,1],[50,1],[46,0],[48,0]],over:[[57,1],[52,1],[53,0],[52,1]]};
+ const PROG={title:[[57,1],[53,0],[48,0],[55,0]],flight:[[57,1],[53,0],[48,0],[55,0]],chaos:[[52,1],[48,0],[50,0],[47,1]],retro:[[48,0],[55,0],[57,1],[53,0]],rift:[[50,1],[50,1],[46,0],[48,0]],boss:[[50,1],[46,0],[48,0],[45,0]],over:[[57,1],[52,1],[53,0],[52,1]]};
  const LEAD={0:12,3:7,6:12,8:14,11:12,14:7,16:19,20:14,24:12,27:7,30:14};
  const MUS={scene:'',L:1,bpm:80,next:0,step:0,lp:0,vol:-1,duck:0};
  let paused=false;
@@ -1438,6 +1438,13 @@ const PLUS=(()=>{
    if(s%8===4)hit(t,.09,1800,'bandpass',.07);
    if(s%4===0)osc(t,120,.07,'square',.05,musBus,.002,50);
    return}
+  if(sc==='boss'){ // boss level: slow heavy drums, low drone, stabs on a 3-3-2 pattern, high alarm figure
+   if(s===0){pad(t,root,third,spb*16,1.6);osc(t,mtof(root-24),spb*15,'sawtooth',.09,bassLP,.05)}
+   if(s%2===0)bass(t,root-12+(s%8===6?12:0),spb*1.5);
+   if(s===0||s===6||s===8||s===14)kick(t);if(s===4||s===12){hit(t,.22,1400,'bandpass',.12,.7);osc(t,160,.12,'triangle',.07,musBus,.002,90)}if(s%2===1)hit(t,.03,8500,'highpass',.02);
+   if(s===0||s===3||s===6||s===11)for(const k of[0,7,12])osc(t,mtof(root+12+k),spb*1.8,'sawtooth',.022,padLP,.01);
+   if(bar%2&&s%4===2)pluck(t,root+24+[third,7,12,7][(s>>2)%4],spb*1.2,.028,'square');
+   return}
   if(sc==='rift'){ // trench run: galloping low pulse, rising fifths, sparse high bell
    if(s===0)pad(t,root,third,spb*16,.9);
    if(s%4!==3)bass(t,root-12+(s%8===6?7:0),spb*.8);
@@ -1454,9 +1461,9 @@ const PLUS=(()=>{
   if(chaos||L>=5||s%2===0)pluck(t,root+12+tones[(s+(bar%2)*2)%8],spb*1.4,chaos?.034:.028+.0015*L,chaos?'sawtooth':'square');
   if((L>=7||chaos)&&LEAD[n%32]!=null)osc(t,mtof(root+24+LEAD[n%32]),spb*3,'triangle',.045,musBus,.01)}
  function musicSync(){if(!master)return;const now=A.currentTime,L=overtime()>0?10:level;
-  const sc=state==='title'?'title':state==='over'?'over':mode==='retro'?'retro':mode==='rift'?'rift':mode?'chaos':'flight';
+  const sc=state==='title'?'title':state==='over'?'over':mode==='retro'?'retro':mode==='rift'?'rift':mode==='boss'?'boss':mode?'chaos':'flight';
   if(sc!==MUS.scene){MUS.scene=sc;MUS.step=0}
-  MUS.L=L;MUS.bpm=(sc==='title'?76:sc==='over'?66:sc==='retro'?124:sc==='rift'?140:sc==='chaos'?134:98+L*3.5)*(slowT>0&&state==='play'?.78:1);
+  MUS.L=L;MUS.bpm=(sc==='title'?76:sc==='over'?66:sc==='retro'?124:sc==='rift'?140:sc==='boss'?(M.c?M.c.bpm:112):sc==='chaos'?134:98+L*3.5)*(slowT>0&&state==='play'?.78:1);
   const lp=paused?340:state==='quiz'||state==='ease'?640:state==='crash'?260:sc==='title'?5200:sc==='over'?3000:state==='ready'?1500:slowT>0?1300:12000;
   if(lp!==MUS.lp){const down=lp<MUS.lp;MUS.lp=lp;musLP.frequency.cancelScheduledValues(now);musLP.frequency.setTargetAtTime(lp,now,down?.08:.2)}
   const vol=!pref.music?0:(paused?.4:state==='quiz'?.55:.85)*(now<MUS.duck?.45:1);
@@ -1497,10 +1504,19 @@ const PLUS=(()=>{
   const next=()=>{const u=list.shift();if(!u)return;fetch(u).catch(()=>{}).then(()=>setTimeout(next,350))};setTimeout(next,4000)}
 
  // ---------- extra animation drawn over the game frame: score pop-ups, rings, thruster sparks, timers around the ship
- let pops=[],rings=[],sparks=[];
+ let pops=[],rings=[],sparks=[],comets=[],cometT=3,tail=[],sweep=0,mile=0;
+ const spray=(x,y,n,c,v0,v1)=>{if(calm)return;for(let i=0;i<n&&sparks.length<90;i++){const a=prnd()*6.283,v=pr(v0||14,v1||40);sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,z:pr(.25,.5),t:0,d:pr(.3,.6),c})}};
  const popup=(x,y,txt,c,big)=>{if(pops.length<14)pops.push({x,y,txt,c:c||'#ffffff',t:0,d:big?1.15:.85,big})};
  const ring=(x,y,c,r1,d)=>{if(!calm&&rings.length<12)rings.push({x,y,c,r1:r1||7,t:0,d:d||.42})};
  function overlay(){if(!u)return;X.save();
+  if(!calm){ // drawn behind what is already on the frame: passing comets and the ship's contrail
+   X.globalCompositeOperation='destination-over';X.lineCap='round';
+   if(tail.length>1&&!mode&&(state==='play'||state==='ease'))for(let i=1;i<tail.length;i++){const a=i/tail.length;X.globalAlpha=a*.5;X.strokeStyle='#59efff';X.lineWidth=u*(.2+.9*a);X.beginPath();X.moveTo(tail[i-1][0]*u,tail[i-1][1]*u);X.lineTo(tail[i][0]*u,tail[i][1]*u);X.stroke()}
+   for(const c of comets){const k=c.t/c.d,x=(c.x+c.vx*c.t)*u,y=(c.y+c.vy*c.t)*u,x2=x-c.vx*u*.32,y2=y-c.vy*u*.32,g=X.createLinearGradient(x,y,x2,y2);g.addColorStop(0,'#ffffff');g.addColorStop(1,'rgba(125,252,255,0)');X.globalAlpha=Math.sin(Math.PI*k)*.8;X.strokeStyle=g;X.lineWidth=Math.max(1.5,u*.22);X.beginPath();X.moveTo(x,y);X.lineTo(x2,y2);X.stroke()}
+   X.globalCompositeOperation='source-over';X.globalAlpha=1;
+   if(!mode&&state!=='title'&&state!=='over')for(const b of buoys){const x=b.x*u,y=(b.y+Math.sin(tick*2.2+b.ph)*1.6)*u;X.globalAlpha=.55;X.strokeStyle=b.k==='q'?'#60eeff':b.k==='gift'?'#ffd65e':'#ff7ab8';X.lineWidth=Math.max(1,u*.18);X.setLineDash([u*1.1,u*.9]);X.beginPath();X.arc(x,y,u*(4+.4*Math.sin(tick*4+b.ph)),tick*1.6,tick*1.6+6.283);X.stroke();X.setLineDash([])}
+   if(sweep>0){const k=1-sweep/.7,x=W*(k*1.3-.15),g=X.createLinearGradient(x-W*.15,0,x+W*.03,0);g.addColorStop(0,'rgba(125,252,255,0)');g.addColorStop(.85,'rgba(125,252,255,.26)');g.addColorStop(1,'rgba(255,255,255,.65)');X.globalAlpha=1;X.fillStyle=g;X.fillRect(x-W*.15,0,W*.18,H)}
+   X.globalAlpha=1}
   if(slowT>0&&(state==='play'||state==='ready')&&!calm){const g=X.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(90,120,255,0)');g.addColorStop(1,'rgba(90,120,255,'+(.2+.05*Math.sin(tick*4))+')');X.fillStyle=g;X.fillRect(0,0,W,H)}
   for(const s of sparks){X.globalAlpha=Math.max(0,1-s.t/s.d)*.9;X.fillStyle=s.c;const z=u*s.z;X.fillRect(s.x*u-z/2,s.y*u-z/2,z*2.2,z)}
   for(const r of rings){const k=r.t/r.d;X.globalAlpha=(1-k)*.8;X.strokeStyle=r.c;X.lineWidth=Math.max(1,u*.35*(1-k));X.beginPath();X.arc(r.x*u,r.y*u,u*(2.5+(r.r1-2.5)*(1-(1-k)*(1-k))),0,6.283);X.stroke()}
@@ -1512,7 +1528,9 @@ const PLUS=(()=>{
    const x=Math.max(u*8,Math.min(W-u*8,p.x*u)),y=(p.y-(calm?3:7*(1-(1-k)*(1-k))))*u;X.lineWidth=Math.max(2,u*.5);X.strokeStyle='rgba(4,6,30,.85)';X.strokeText(p.txt,x,y);X.fillStyle=p.c;X.fillText(p.txt,x,y)}
   X.restore()}
  {const d0=draw;draw=function(){d0();overlay()}}
- function advance(dt){for(const a of[pops,rings,sparks])for(const o of a)o.t+=dt;for(const s of sparks){s.x+=s.vx*dt;s.y+=s.vy*dt}
+ function advance(dt){for(const a of[pops,rings,sparks,comets])for(const o of a)o.t+=dt;if(sweep>0)sweep-=dt;comets=comets.filter(o=>o.t<o.d);
+  if(!calm){cometT-=dt;if(cometT<=0&&state!=='quiz'&&state!=='over'){cometT=pr(2.5,6);comets.push({x:pr(.25,1.15)*Wu,y:pr(-6,34),vx:-pr(60,115),vy:pr(22,50),t:0,d:pr(.5,.95)})}
+   if(!mode&&state==='play'){const v=speed()*ramp()*dt;for(const q of tail)q[0]-=v;tail.push([shipX()-2.6,ship.y]);if(tail.length>16)tail.shift()}else if(tail.length&&state!=='ease')tail=[]}for(const s of sparks){s.x+=s.vx*dt;s.y+=s.vy*dt}
   pops=pops.filter(o=>o.t<o.d);rings=rings.filter(o=>o.t<o.d);sparks=sparks.filter(o=>o.t<o.d)}
 
  // ---------- page elements: banner, crash flash, hint bubble
@@ -1532,18 +1550,22 @@ const PLUS=(()=>{
  // ---------- frame watcher: turns changes in the game's own values into sound and animation
  const NAMES={bomb:'bomb',shield:'shield',slow:'slow-mo'};
  const have=()=>({lives,starN,bomb:items.bomb,shield:items.shield,slow:items.slow});
+ function fly(to,col){if(calm||!to||!u)return;const[x0,y0]=shipPos().map(v=>v*u),r=to.getBoundingClientRect(),x1=r.left+r.width/2,y1=r.top+r.height/2,d=el('i',{class:'flydot','aria-hidden':'true'});d.style.background=col;d.style.color=col;document.body.appendChild(d);
+  d.animate([{transform:'translate('+x0+'px,'+y0+'px) scale(1.7)',opacity:1},{transform:'translate('+(x0+x1)/2+'px,'+(Math.min(y0,y1)-70)+'px) scale(1.2)',opacity:1,offset:.5},{transform:'translate('+x1+'px,'+y1+'px) scale(.5)',opacity:.4}],{duration:640,easing:'ease-in'}).onfinish=()=>d.remove()}
  function gained(b,where){let got=false;
-  if(lives>b.lives){S.oneUp();hint('life','A spare life covers one wrong answer on a second-chance question.');got=true}
-  else if(starN>b.starN){S.star();hint('star','Three stars make a spare life.');got=true}
-  for(const k in NAMES)if(items[k]>b[k]){S.item();bump($({bomb:'uBomb',shield:'uShield',slow:'uSlow'}[k]));hint('item','You hold a '+NAMES[k]+'. Tap its button at the bottom to use it.');got=true}
+  if(lives>b.lives){fly($('lv'),'#ff6188');S.oneUp();hint('life','A spare life covers one wrong answer on a second-chance question.');got=true}
+  else if(starN>b.starN){fly($('meter'),'#ffd65e');S.star();hint('star','Three stars make a spare life.');got=true}
+  for(const k in NAMES)if(items[k]>b[k]){fly($({bomb:'uBomb',shield:'uShield',slow:'uSlow'}[k]),{bomb:'#ff7ab8',shield:'#84ffff',slow:'#b39bff'}[k]);S.item();bump($({bomb:'uBomb',shield:'uShield',slow:'uSlow'}[k]));hint('item','You hold a '+NAMES[k]+'. Tap its button at the bottom to use it.');got=true}
   return got}
  {const u0=update;update=function(dt){const b={score,level,ot:overtime()>0,sh:shieldT,sl:slowT,mt:mode?modeT:0,toastT,flame,state};u0(dt);advance(dt);
    const flying=state==='play'||state==='ease'||state==='ready',[sx,sy]=shipPos();
    if(score>b.score&&flying){const shave=toastT>b.toastT&&toastMsg.indexOf('Close shave')===0;popup(sx+3,sy-5,'+'+(score-b.score),shave?'#ffd65e':'#7dfcff');ring(sx,sy,shave?'#ffd65e':'#7dfcff',shave?10:7);
-    if(shave){popup(sx+6,sy-10,'Close shave','#ffd65e',1);S.shave()}}
+    if(shave){popup(sx+6,sy-10,'Close shave','#ffd65e',1);S.shave();spray(sx,sy,12,'#ffd65e')}}
+   {const m=Math.floor(score/25);if(m>mile){if(flying&&!mode&&state==='play'){popup(sx+12,sy-15,m*25+'!','#ffd65e',1);ring(sx,sy,'#ffd65e',18,.8);ring(sx,sy,'#ffffff',11,.55);spray(sx,sy,22,'#ffd65e',18,55);tone(1047,.1,'triangle',.06);tone(1568,.22,'triangle',.06,0,.09)}mile=m}}
+   if(b.state==='crash'&&state==='ready'&&!mode&&overtime()>0){S.revive();popup(sx+5,sy-9,'♥ −1','#ff6188',1);ring(sx,sy,'#ff6188',15,.7);spray(sx,sy,14,'#ff6188')}
    if(flame>b.flame+.05&&!mode&&!calm)for(let i=0;i<7;i++)sparks.push({x:sx-3,y:sy+pr(-.6,.6),vx:-pr(18,46),vy:pr(-7,7),z:pr(.25,.5),t:0,d:pr(.22,.42),c:i%2?'#7dfcff':'#ffffff'});
-   if(level>b.level&&state==='play'){S.level();showBanner('','Sector '+level+' of 9');if(level%2===0)remark('level')}
-   if(!b.ot&&overtime()>0){S.alarm();showBanner('','No second chances');remark('ot')}
+   if(level>b.level&&state==='play'){sweep=calm?0:.7;S.level();showBanner('','Sector '+level+' of 9');if(level%2===0)remark('level')}
+   if(!b.ot&&overtime()>0){S.alarm();showBanner('','Spare lives only');remark('ot')}
    if(state==='play'){
     if(b.sh>0&&shieldT<=0)S.shieldOff();else if(shieldT>0&&shieldT<1.6&&Math.ceil(b.sh*2)!==Math.ceil(shieldT*2))S.warn();
     if(b.sl>0&&slowT<=0)S.slowOff();
@@ -1630,11 +1652,12 @@ const PLUS=(()=>{
  {const g0=gameOver;gameOver=function(){const r=g0.apply(null,arguments);if(paused)closePause();buildRecap();shareNote.textContent='';card=null;drawCard().then(b=>{card=b});
    const nb=$('otitle').textContent==='New best!';if(nb){S.best();setTimeout(()=>confetti($('otitle'),40,['#ffd65e','#ff6188','#60eeff','#ffffff']),250)}else S.over();
    countUp($('os'),score);return r}}
- {const s0=startRun;startRun=function(){const r=s0.apply(null,arguments);runN++;LS.set('runn',runN);runQ=[];secondN=0;combo=0;pops=[];rings=[];sparks=[];S.launch();voicePack();return r}}
+ {const s0=startRun;startRun=function(){const r=s0.apply(null,arguments);runN++;LS.set('runn',runN);runQ=[];secondN=0;combo=0;mile=0;tail=[];pops=[];rings=[];sparks=[];S.launch();voicePack();return r}}
  {const s0=show;show=function(id){s0(id);if(id==='title'){if(window.rrUpdate){location.reload();return}buildProg()}}}
  // title card: sound switches and bank progress under the buttons
+ $('title').insertAdjacentHTML('afterbegin','<div class="twinkle" aria-hidden="true"><i></i><i></i><i></i></div>');
  {const t=$('title').querySelector('.card'),box=toggles();box.id='ttog';($('how')||$('go')).insertAdjacentElement('afterend',box);$('tstats').insertAdjacentElement('afterend',prog);buildProg();paint();hud()}
- let meter=null;window.RR_DEBUG.plus={level(){if(!ensure())return null;if(!meter){meter=A.createAnalyser();meter.fftSize=4096;master.connect(meter)}const d=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(d);let pk=0,sq=0;for(const v of d){pk=Math.max(pk,Math.abs(v));sq+=v*v}return{peak:+pk.toFixed(3),rms:+Math.sqrt(sq/d.length).toFixed(4),state:A.state}},pref,get audio(){return{session:navigator.audioSession?navigator.audioSession.type:null,state:A?A.state:null,muted}},get paused(){return paused},openPause,closePause,get mus(){return{scene:MUS.scene,L:MUS.L,bpm:MUS.bpm,step:MUS.step,vol:MUS.vol,lp:MUS.lp,on:!!master}},get vo(){return{tok:VO.tok,talking:!!VO.src,cached:[...VO.buf.keys()]}},get runQ(){return runQ},get miss(){return miss},get got(){return[...got]},get fx(){return{pops:pops.length,rings:rings.length,sparks:sparks.length}},setRun(n){runN=n},card:()=>card,text:shareText,lines:()=>{const o={};for(const k in QL)o[k]=QL[k];return o}};
+ let meter=null;window.RR_DEBUG.plus={level(){if(!ensure())return null;if(!meter){meter=A.createAnalyser();meter.fftSize=4096;master.connect(meter)}const d=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(d);let pk=0,sq=0;for(const v of d){pk=Math.max(pk,Math.abs(v));sq+=v*v}return{peak:+pk.toFixed(3),rms:+Math.sqrt(sq/d.length).toFixed(4),state:A.state}},pref,get audio(){return{session:navigator.audioSession?navigator.audioSession.type:null,state:A?A.state:null,muted}},get paused(){return paused},openPause,closePause,get mus(){return{scene:MUS.scene,L:MUS.L,bpm:MUS.bpm,step:MUS.step,vol:MUS.vol,lp:MUS.lp,on:!!master}},get vo(){return{tok:VO.tok,talking:!!VO.src,cached:[...VO.buf.keys()]}},get runQ(){return runQ},get miss(){return miss},get got(){return[...got]},get fx(){return{pops:pops.length,rings:rings.length,sparks:sparks.length,comets:comets.length,tail:tail.length,sweep,mile,dots:document.querySelectorAll('.flydot').length}},setRun(n){runN=n},card:()=>card,text:shareText,lines:()=>{const o={};for(const k in QL)o[k]=QL[k];return o}};
  return{}})();
 // ==== PLUS END ====
 // ==== TRAIL BEGIN ==== Chaos round "Trail Racer": light-trail duel on a grid. Every ship leaves a solid trail; running
@@ -1642,11 +1665,11 @@ const PLUS=(()=>{
 // (relative to the ship's heading). Boost: hold the BOOST button, keep a turn tap held, or hold W or the arrow key
 // that points the way the ship is flying; it is bounded by an energy meter and eases in and out. Movement is always one
 // grid cell per step, however fast, so a boosted ship cannot skip over a trail or the wall. Source: src/trail.js. Own random generator; never calls Math.random, so the
-// rotation and random sequence of the other chaos rounds stay as they were. It comes up as the 2nd chaos round of a
+// rotation and random sequence of the other chaos rounds stay as they were. Untimed since 2026-12-25a: it ends on the first hit; the field filling with trails is the limit. It comes up as the 2nd chaos round of a
 // run and every 5th after that; ?chaos=trail makes it the first one.
-Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a trail. Tap left or right to turn. Hold BOOST to speed up for a moment. Touch a trail or the wall and the round ends. A rival that crashes: +5.'],enumerable:false,writable:true});
+Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a trail. Tap left or right to turn. Hold BOOST to speed up for a moment. No clock: the round lasts until you touch a trail or the wall. A rival that crashes: +5.'],enumerable:false,writable:true});
 {let sd=((Date.now()^0x51ed270b)>>>0)||7;const rnd=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};
- const DX=[0,1,0,-1],DY=[-1,0,1,0],COL=['#59efff','#ff6188','#ffd65e'];
+ const DX=[0,1,0,-1],DY=[-1,0,1,0],COL=['#59efff','#ff6188','#ffd65e','#b39bff'];
  let rounds=0,force=false,auto=false,due=false,tapSide=0,tapT=0,btn=false,held=false,heldAt=0,forced=false;const keys={};
  const HOLD=280,bbtn=document.createElement('button');bbtn.id='tboost';bbtn.setAttribute('aria-label','Hold to boost');bbtn.innerHTML='<i></i><span>BOOST</span>';document.body.appendChild(bbtn);
  const wants=()=>btn||forced||Object.values(keys).some(Boolean)||(held&&performance.now()-heldAt>HOLD);try{force=new URLSearchParams(location.search).get('chaos')==='trail'}catch(e){}
@@ -1664,7 +1687,7 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
   M={t:0,W,H,c,cols,rows,ax:(W-cols*c)/2,ay:top+(ah-rows*c)/2,grid:new Uint8Array(cols*rows),acc:0,pts:0,spawn:7,riv:[],dead:false,b:0,e:1,lock:false,steps:0};
   const wide=cols>rows;M.p=wide?craft(1,3,rows>>1,1):craft(1,cols>>1,rows-4,0);
   M.riv.push(wide?craft(2,cols-4,Math.max(2,Math.floor(rows/3)),3):craft(2,Math.max(2,Math.floor(cols/3)),3,2))}
- function spawn(){const id=M.riv.some(r=>r.id===2)?3:2;for(let k=0;k<14;k++){const side=Math.floor(rnd()*4),x=side===1?M.cols-2:side===3?1:2+Math.floor(rnd()*(M.cols-4)),y=side===0?1:side===2?M.rows-2:2+Math.floor(rnd()*(M.rows-4)),d=(side+2)%4;
+ function spawn(){const id=[2,3,4].find(i=>!M.riv.some(r=>r.id===i))||2;for(let k=0;k<14;k++){const side=Math.floor(rnd()*4),x=side===1?M.cols-2:side===3?1:2+Math.floor(rnd()*(M.cols-4)),y=side===0?1:side===2?M.rows-2:2+Math.floor(rnd()*(M.rows-4)),d=(side+2)%4;
    if(free(x,y)&&run(x,y,d,10)>=8&&Math.abs(x-M.p.x)+Math.abs(y-M.p.y)>12){M.riv.push(craft(id,x,y,d));tone(520,.12,'triangle',.06,1040);return}}}
  function wipe(id){for(let i=0;i<M.grid.length;i++)if(M.grid[i]===id)M.grid[i]=0}
  const px=(c,k)=>[M.ax+(c.px+(c.x-c.px)*k+.5)*M.c,M.ay+(c.py+(c.y-c.py)*k+.5)*M.c];
@@ -1682,17 +1705,18 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
    if(nx<0||ny<0||nx>=M.cols||ny>=M.rows){const l=(c.d+3)%4,r=(c.d+1)%4;c.d=run(c.x,c.y,l,9)>=run(c.x,c.y,r,9)?l:r;nx=c.x+DX[c.d];ny=c.y+DY[c.d];if(nx<0||ny<0||nx>=M.cols||ny>=M.rows){c.px=c.x;c.py=c.y;return true}}}
   if(c.d!==d0)c.path.push([c.x,c.y]);c.px=c.x;c.py=c.y;c.x=nx;c.y=ny;if(!M.grid[ny*M.cols+nx])M.grid[ny*M.cols+nx]=c.id;return true}
  function tUpdate(dt){if(M.W!==W||M.H!==H)refit();
-  M.t+=dt;if(tapT>0)tapT-=dt;const f=slowF();M.pts+=dt*f;if(M.pts>=3){M.pts-=3;addScore(1)}
-  M.spawn-=dt;if(M.spawn<=0&&M.riv.length<2){spawn();M.spawn=M.riv.length<2?1:4}
+  M.t+=dt;modeT=MDUR;if(tapT>0)tapT-=dt;const f=slowF(); // no clock: the round lasts until the ship hits something
+  M.pts+=dt*f;if(M.pts>=3){M.pts-=3;addScore(1)}
+  const cap=M.t>30?3:2;M.spawn-=dt;if(M.spawn<=0&&M.riv.length<cap){spawn();M.spawn=M.riv.length<cap?1:4}
   // boost: eases in fast and out slower; the meter drains in about 2 s and refills in about 5; once empty it must refill a quarter
   const want=wants()&&!M.lock&&M.e>0;if(want&&M.b<.05)tone(300,.25,'sawtooth',.05,900);M.b+=((want?1:0)-M.b)*Math.min(1,dt*(want?10:4));
   if(want){M.e=Math.max(0,M.e-dt*.5);if(M.e<=0)M.lock=true}else{M.e=Math.min(1,M.e+dt*.2);if(M.lock&&M.e>=.25)M.lock=false}
   bbtn.style.setProperty('--e',M.e.toFixed(3));bbtn.classList.toggle('on',M.b>.3);bbtn.classList.toggle('empty',M.lock);
-  M.acc+=(9+Math.min(3,M.t*.17))*(1+.65*M.b)*f*dt;
+  M.acc+=(9+Math.min(3,M.t*.17)+Math.min(2,Math.max(0,M.t-18)*.05))*(1+.65*M.b)*f*dt;
   while(M.acc>=1){M.acc-=1;M.steps++;
    if(!move(M.p,true)){M.acc=1;M.dead=true;return crash()}
    }
-  M.racc=(M.racc||0)+(9+Math.min(3,M.t*.17))*f*dt;while(M.racc>=1){M.racc-=1;
+  M.racc=(M.racc||0)+(9+Math.min(3,M.t*.17)+Math.min(2,Math.max(0,M.t-18)*.05))*f*dt;while(M.racc>=1){M.racc-=1;
    for(const r of M.riv.slice())if(!move(r,false)){const[x,y]=px(r,1);burst(x/u,y/u,16,COL[r.id-1]);wipe(r.id);M.riv=M.riv.filter(o=>o!==r);addScore(5);toast('Rival down +5');tone(240,.3,'sawtooth',.07,60);M.spawn=Math.min(M.spawn>0?M.spawn:9,2.5)}}}
  function trail(c,k,col){const[hx,hy]=px(c,k),P2=c.path.map(([x,y])=>[M.ax+(x+.5)*M.c,M.ay+(y+.5)*M.c]);X.lineJoin='round';X.lineCap='round';
   for(const[w,a]of[[M.c*.95,.2],[M.c*.42,1]]){X.globalAlpha=a;X.strokeStyle=col;X.lineWidth=w;X.beginPath();X.moveTo(P2[0][0],P2[0][1]);for(let i=1;i<P2.length;i++)X.lineTo(P2[i][0],P2[i][1]);X.lineTo(hx,hy);X.stroke()}
@@ -1705,8 +1729,8 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
   X.strokeStyle='rgba(120,160,255,.09)';X.lineWidth=1;X.beginPath();for(let i=4;i<M.cols;i+=4){X.moveTo(M.ax+i*M.c,M.ay);X.lineTo(M.ax+i*M.c,M.ay+h)}for(let j=4;j<M.rows;j+=4){X.moveTo(M.ax,M.ay+j*M.c);X.lineTo(M.ax+w,M.ay+j*M.c)}X.stroke();
   if(tapT>0&&!FX.calm){X.fillStyle='rgba(89,239,255,'+(.1*tapT/.18)+')';X.fillRect(tapSide<0?M.ax:M.ax+w/2,M.ay,w/2,h)}
   X.strokeStyle='#59e0ff';X.lineWidth=2;X.globalAlpha=.75;X.strokeRect(M.ax,M.ay,w,h);X.globalAlpha=1;
-  // the round clock is the top edge of the arena, so no text sits on the playfield
-  if(play){X.fillStyle='#ffd65e';X.fillRect(M.ax,M.ay-3,w*Math.max(0,modeT/MDUR),4)}
+  // no clock any more: the top edge fills as the field fills with trails, which is what ends an untimed round
+  if(play){let n=0;for(let i=0;i<M.grid.length;i++)if(M.grid[i])n++;X.fillStyle='#ffd65e';X.fillRect(M.ax,M.ay-3,w*Math.min(1,n/(M.grid.length*.6)),4)}
   if(play&&M.t<4){X.globalAlpha=.5*Math.min(1,4-M.t);X.fillStyle='#e8ecff';X.font='700 '+Math.round(Math.max(11,M.c))+'px '+MONO;X.textBaseline='bottom';X.textAlign='left';X.fillText('◀ TURN LEFT',M.ax+8,M.ay+h-6);X.textAlign='right';X.fillText('TURN RIGHT ▶',M.ax+w-8,M.ay+h-6);X.textBaseline='alphabetic';X.globalAlpha=1}
   for(const r of M.riv){const[x,y]=trail(r,kr,COL[r.id-1]);dart(x,y,r.d,COL[r.id-1])}
   const[x,y]=trail(M.p,k,COL[0]);if(M.b>.1&&!FX.calm){const g=X.createRadialGradient(x,y,0,x,y,M.c*2.4);g.addColorStop(0,'rgba(255,255,255,'+(.75*M.b)+')');g.addColorStop(.4,'rgba(89,239,255,'+(.4*M.b)+')');g.addColorStop(1,'rgba(89,239,255,0)');X.fillStyle=g;X.beginPath();X.arc(x,y,M.c*2.4,0,6.283);X.fill()}if(shipVis()){const s=M.c*2.6/(7.6*u);X.save();X.translate(x,y);X.scale(s,s);drawShip(0,0,(M.p.d-1)*Math.PI/2);X.restore()}}
@@ -1853,6 +1877,130 @@ Object.defineProperty(MODES,'rift',{value:['Rift Run','Fly the trench. Change la
  RR_DEBUG.rift=()=>mode==='rift'&&M.ax!=null?{box:[M.ax,M.ay,M.aw,M.ah],hw:geo().hw,cx:geo().cx,ph:M.ph,run:M.run,lane:M.lane,lx:M.lx,alt:alt(),obs:M.obs.map(o=>[o.k,+o.d.toFixed(2),o.lanes]),port:M.port&&{lane:M.port.lane,d:M.port.d},torp:M.torp,rows:M.n}:null;
  RR_DEBUG.riftAuto=v=>{auto=!!v};RR_DEBUG.riftSkip=()=>{if(mode==='rift'){M.run=T_RUN;M.obs=[]}};RR_DEBUG.riftFire=fire}
 // ==== RIFT END ====
+// ==== BOSS BEGIN ==== Boss levels at 100 and 200 points, once each per run: a gigantic machine fills the top of the
+// field. Slide to move; the ship fires by itself. Break the glowing cores, then the heart that opens. The ship takes
+// three hits before the boss gets away. Win: bonus points and a spare life. Lose: nothing but the bonus.
+// It uses the chaos-round machinery (so boss seconds do not count on the level clock) but starts itself and writes its
+// own log events, "Boss level started" and "Boss level ended". Source: src/boss.js. Own random generator.
+Object.defineProperty(MODES,'boss',{value:['Boss level','Slide to move. Your ship fires by itself. Break the glowing cores, then the heart. Three hits and it gets away.'],enumerable:false,writable:true});
+{let sd=((Date.now()^0x7b0551)>>>0)||5;const rnd=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};
+ const AT=[100,200],CFG=[
+  {name:'The Colossus',sub:'Boss level · 100 points',cores:[.22,.78],coreY:.41,coreHP:10,heartY:.25,heartHP:30,rain:[1.5,1.05],beam:7,orbs:0,sway:.06,swayV:.7,low:.37,reward:25,limit:50,c:['#ff5fa8','#8b6cff','#1a0b33','#3a1466'],bpm:112},
+  {name:'The Leviathan',sub:'Boss level · 200 points',cores:[.14,.38,.62,.86],coreY:.47,coreHP:10,heartY:.28,heartHP:46,rain:[1.25,.85],beam:6,orbs:3.4,sway:.08,swayV:1,low:.42,reward:50,limit:65,c:['#ffd65e','#ff5f4a','#2a0808','#5a1410'],bpm:126}];
+ let done=[false,false],auto=false;const keys={};
+ const due=()=>{for(let i=0;i<2;i++)if(!done[i]&&score>=AT[i])return i;return-1};
+ function box(){const top=Math.ceil($('hud').getBoundingClientRect().bottom)+2,barTop=$('bar').getBoundingClientRect().top||H-70,bot=Math.floor(Math.min(H-8,barTop-8));return{ax:8,ay:top,aw:W-16,ah:Math.max(120,bot-top)}}
+ // everything is kept in field fractions (0..1), so a change of screen size only moves the picture
+ function refit(){Object.assign(M,box());M.W=W;M.H=H}
+ function init(i){const c=CFG[i];M={i,c,W,H,t:0,ph:'enter',pt:0,x:.5,tx:.5,hull:3,shots:[],cool:.3,shards:[],warns:[],orbs:[],beam:null,rainT:3,beamT:c.beam+2,orbT:c.orbs+3,
+   cores:c.cores.map(x=>({x,hp:c.coreHP,hit:0})),heart:{hp:c.heartHP,hit:0},s0:score,t0:Date.now(),stars:Array.from({length:26},()=>[rnd(),rnd(),.4+rnd()])};
+  Object.assign(M,box());ptrX=null;for(const k in keys)delete keys[k]}
+ const off=()=>M.ph==='enter'?-.62*(1-Math.min(1,M.pt/2))**2:M.ph==='leave'?-.75*Math.min(1,M.pt/1.2)**2:state==='ready'?-.2+.012*Math.sin(tick*1.4):0;
+ const sway=()=>M.ph==='fight'||M.ph==='dying'?Math.sin(M.t*M.c.swayV)*M.c.sway:0;
+ const open=()=>M.cores.every(c=>c.hp<=0);
+ const targets=()=>open()?[{x:.5+sway(),y:M.c.heartY+off(),o:M.heart,big:1}]:M.cores.filter(c=>c.hp>0).map((c,k)=>({x:c.x+sway()+(M.i?Math.sin(M.t*1.7+c.x*9)*.03:0),y:M.c.coreY+off()+(M.i?Math.cos(M.t*1.3+c.x*7)*.015:0),o:c}));
+ const rc=()=>Math.max(13,Math.min(M.aw,M.ah)*.062);
+ const P=(x,y)=>[M.ax+x*M.aw,M.ay+y*M.ah];
+ const total=()=>M.cores.reduce((a,c)=>a+Math.max(0,c.hp),0)+Math.max(0,M.heart.hp),full=()=>M.c.coreHP*M.cores.length+M.c.heartHP;
+ function hurt(){if(!vuln())return;M.hull--;inv=1.3;tone(140,.35,'sawtooth',.1,50);const[x,y]=P(M.x,.9);burst(x/u,y/u,14,'#ff6188');if(!FX.calm){FX.shake=Math.max(FX.shake||0,.7);FX.ab=.8}
+  if(M.hull<=0){M.ph='leave';M.pt=0;M.out='ship lost';M.shards=[];M.warns=[];M.orbs=[];M.beam=null}}
+ function hit(t,n){t.o.hp-=n;t.o.hit=.12;const[x,y]=P(t.x,t.y);
+  if(t.o.hp<=0){burst(x/u,y/u,22,t.big?'#ffffff':M.c.c[0]);tone(90,.5,'sawtooth',.12,35);if(!FX.calm){FX.shake=1;FX.shock=.02;FX.shC=[x/W,1-y/H];FX.ab=1}
+   if(t.big){M.ph='dying';M.pt=0;M.shards=[];M.warns=[];M.orbs=[];M.beam=null;M.shots=[]}else{addScore(2);if(open()){tone(220,.6,'sine',.09,880);M.beamT=2.2}}}}
+ function end(outcome,msg){LOG.ev('Boss level ended',{boss:M.c.name,outcome,points_gained:score-M.s0,seconds:Math.round((Date.now()-M.t0)/100)/10,score});endChaos();if(state==='ready')readyMsg=msg+' Tap to fly';else toast(msg)}
+ function pilot(){const ts=targets();let want=ts.length?ts.reduce((a,b)=>Math.abs(b.x-M.x)<Math.abs(a.x-M.x)?b:a).x:.5;
+  const bad=x=>M.warns.some(w=>w.t<.35&&Math.abs(w.x-x)<.08)||M.shards.some(s=>Math.abs(s.x-x)<.08&&s.y>.4)||M.orbs.some(o=>Math.abs(o.x-x)<.08&&o.y>.72)||(M.beam&&M.beam.t>-.4&&Math.abs(M.beam.x-x)<M.beam.w/2+.04);
+  if(bad(want)||bad(M.x)){let best=want,bd=9;for(let x=.06;x<=.94;x+=.04){if(bad(x))continue;const d=Math.abs(x-M.x)+.4*Math.abs(x-want);if(d<bd){bd=d;best=x}}want=best}M.tx=want}
+ function bUpdate(dt){if(M.W!==W||M.H!==H)refit();modeT=MDUR;const f=slowF(),ft=dt*f,c=M.c;M.t+=ft;M.pt+=dt;
+  if(auto)pilot();else{if(ptrX!=null)M.tx=(ptrX*u-M.ax)/M.aw;const kx=(keys.r?1:0)-(keys.l?1:0);if(kx){M.tx=Math.max(.05,Math.min(.95,(ptrX!=null?M.x:M.tx)+kx*dt*1.5));ptrX=null}}
+  M.tx=Math.max(.05,Math.min(.95,M.tx));M.x+=(M.tx-M.x)*Math.min(1,dt*16);
+  for(const o of[...M.cores,M.heart])if(o.hit>0)o.hit-=dt;
+  if(M.ph==='enter'){if(M.pt>=2){M.ph='fight';M.pt=0}return}
+  if(M.ph==='leave'){if(M.pt>=1.2)end(M.out,M.out==='ship lost'?c.name+' got away: three hits.':c.name+' withdrew.');return}
+  if(M.ph==='dying'){const k=M.pt/2.4;if(rnd()<dt*26){const[x,y]=P(rnd(),off()+rnd()*c.low*1.2);burst(x/u,y/u,10,[c.c[0],'#ffffff',c.c[1]][Math.floor(rnd()*3)])}
+   if(!M.boomed&&M.pt>1.5){M.boomed=true;boom();tone(60,1.2,'sine',.3,24);if(!FX.calm){FX.shake=1;FX.shock=.02;FX.shC=[.5,1-(M.ay+M.ah*.2)/H];FX.ab=1}}
+   if(k>=1){addScore(c.reward);lives++;hud();[523,659,784,1047,1319,1568].forEach((q,i)=>tone(q,.2,'square',.06,0,i*.1));end('defeated',c.name+' destroyed! +'+c.reward+' and a spare life.')}return}
+  const rage=1-total()/full();
+  M.cool-=dt;if(M.cool<=0){M.cool=.2;M.shots.push({x:M.x,y:.86});tone(1000,.04,'square',.022,500)}
+  const ts=targets(),r=rc();
+  for(const s of M.shots){s.y-=1.5*ft;for(const t of ts)if(Math.abs(s.x-t.x)*M.aw<r*(t.big?1.7:1.15)&&Math.abs(s.y-t.y)*M.ah<r*(t.big?1.7:1.15)){s.dead=true;hit(t,1);if(M.ph!=='fight')return;break}
+   if(!s.dead&&s.y<c.low+off()-.02&&!(open()&&Math.abs(s.x-.5-sway())*M.aw<r*2.2)){s.dead=true;const[x,y]=P(s.x,s.y);parts.push({x:x/u,y:y/u,vx:(rnd()-.5)*20,vy:10+rnd()*14,l:.25,c:'#8f97c4'})}
+   if(!s.dead)for(const o of M.orbs)if(Math.abs(o.x-s.x)<.05&&Math.abs(o.y-s.y)<.035){o.dead=s.dead=true;const[x,y]=P(o.x,o.y);burst(x/u,y/u,8,c.c[1]);break}}
+  M.shots=M.shots.filter(s=>!s.dead&&s.y>0);
+  M.rainT-=ft;if(M.rainT<=0){M.rainT=c.rain[0]+(c.rain[1]-c.rain[0])*rage;M.warns.push({x:rnd()<.55?Math.max(.06,Math.min(.94,M.x+(rnd()-.5)*.4)):.06+rnd()*.88,t:.8})}
+  for(const w of M.warns){w.t-=ft;if(w.t<=0){w.dead=true;M.shards.push({x:w.x,y:c.low,rot:rnd()*6})}}M.warns=M.warns.filter(w=>!w.dead);
+  for(const s of M.shards){s.y+=(1.05+.35*rage)*ft;s.rot+=dt*5;if(Math.abs(s.x-M.x)<.055&&Math.abs(s.y-.9)<.045){s.dead=true;hurt()}}M.shards=M.shards.filter(s=>!s.dead&&s.y<1.08);
+  if(open()||M.i){M.beamT-=ft;if(M.beamT<=0&&!M.beam){M.beam={x:Math.max(.14,Math.min(.86,M.x)),w:.24,t:-1.1};M.beamT=c.beam;tone(200,1,'sawtooth',.05,1400)}}
+  if(M.beam){const b=M.beam,was=b.t;b.t+=ft;if(was<0&&b.t>=0){tone(70,.6,'sawtooth',.12,50);if(!FX.calm)FX.shake=Math.max(FX.shake||0,.5)}if(b.t>=0&&Math.abs(b.x-M.x)<b.w/2)hurt();if(b.t>.55)M.beam=null}
+  if(c.orbs&&M.ph==='fight'){M.orbT-=ft;if(M.orbT<=0&&ts.length&&M.orbs.length<2){M.orbT=c.orbs*(1-.3*rage);const t=ts[Math.floor(rnd()*ts.length)];M.orbs.push({x:t.x,y:t.y+.04})}
+   for(const o of M.orbs){const dx=M.x-o.x,dy=.9-o.y,d=Math.hypot(dx,dy)||1;o.x+=dx/d*.16*ft;o.y+=(dy/d*.16+.07)*ft;if(Math.abs(dx)<.05&&Math.abs(dy)<.04){o.dead=true;hurt()}}M.orbs=M.orbs.filter(o=>!o.dead&&o.y<1.05)}
+  if(M.ph==='fight'&&M.t>c.limit){M.ph='leave';M.pt=0;M.out='escaped';M.shards=[];M.warns=[];M.orbs=[];M.beam=null}}
+ const poly=pts=>{X.beginPath();pts.forEach((p,i)=>{const[x,y]=P(p[0],p[1]);i?X.lineTo(x,y):X.moveTo(x,y)});X.closePath()};
+ function body(o,sw){const c=M.c,cl=c.c,calm=FX.calm,lw=Math.max(2,M.aw*.006);X.lineJoin='round';
+  const g=X.createLinearGradient(0,M.ay+(o-.1)*M.ah,0,M.ay+(o+c.low+.1)*M.ah);g.addColorStop(0,cl[2]);g.addColorStop(1,cl[3]);
+  if(!M.i){ // The Colossus: a faceted hull wider than the screen, with sockets for the cores
+   const low=[[-.2,-.3],[-.2,.24],[.04,.3],[.13,.24],[.22,.34],[.31,.24],[.41,.285],[.5,.3],[.59,.285],[.69,.24],[.78,.34],[.87,.24],[.96,.3],[1.2,.24],[1.2,-.3]].map(p=>[p[0]+sw,(p[1]>0?p[1]*c.low/.3:p[1])+o]);
+   X.fillStyle=g;poly(low);X.fill();X.strokeStyle=cl[0];X.lineWidth=lw;X.stroke();
+   X.lineWidth=1;X.strokeStyle=cl[1];X.globalAlpha=.4;X.beginPath();for(const p of low.slice(1,-1)){const[x,y]=P(p[0],p[1]),[x2,y2]=P(.5+sw+(p[0]-sw-.5)*.55,o-.05);X.moveTo(x,y);X.lineTo(x2,y2)}X.stroke();
+   X.globalAlpha=1;for(let k=0;k<6;k++){const a=calm?.5:.25+.5*Math.abs(Math.sin(tick*1.3+k*1.7)),[x,y]=P(.09+k*.165+sw,o+.1+(k%2)*.05);X.fillStyle=cl[0];X.globalAlpha=a;X.fillRect(x-M.aw*.045,y,M.aw*.09,Math.max(2,M.ah*.006))}X.globalAlpha=1}
+  else{ // The Leviathan: scalloped jaw across the whole width, two horns reaching down the sides, turning rings round the heart
+   const pts=[[-.2,-.3]];for(let k=0;k<=24;k++){const x=-.1+k*.05;pts.push([x+sw,o+c.low-.06+.035*Math.abs(Math.sin(k*1.5708))+.02*Math.sin(k*.9+tick*(calm?0:1.2))])}pts.push([1.2,-.3]);
+   X.fillStyle=g;poly(pts);X.fill();X.strokeStyle=cl[0];X.lineWidth=lw;X.stroke();
+   for(const m of[-1,1]){const bx=.5+m*.5+sw*.5;X.fillStyle=cl[3];X.strokeStyle=cl[1];X.lineWidth=lw;poly([[bx+m*.06,o-.1],[bx-m*.1,o+.2],[bx-m*.02,o+.5],[bx-m*.075,o+.62],[bx+m*.02,o+.5],[bx+m*.06,o+.3]]);X.fill();X.stroke()}
+   const[hx,hy]=P(.5+sw,c.heartY+o);for(let k=0;k<3;k++){X.strokeStyle=k%2?cl[1]:cl[0];X.globalAlpha=.55;X.lineWidth=lw;X.setLineDash([M.aw*.05,M.aw*.03]);X.beginPath();X.arc(hx,hy,rc()*(2.4+k*.9),(calm?0:tick*(k%2?-.5:.4))+k,(calm?0:tick*(k%2?-.5:.4))+k+4.6);X.stroke()}X.setLineDash([]);X.globalAlpha=1}}
+ function bDraw(){if(M.ax==null)return;if(M.W!==W||M.H!==H)refit();const c=M.c,cl=c.c,calm=FX.calm,o=off(),sw=sway(),r=rc(),a0=M.ax,t0=M.ay;
+  X.save();X.beginPath();X.rect(a0,t0,M.aw,M.ah);X.clip();
+  X.fillStyle='rgba(6,4,22,.62)';X.fillRect(a0,t0,M.aw,M.ah);
+  X.fillStyle='rgba(255,255,255,.35)';for(const s of M.stars){const y=(s[1]+(calm?0:tick*.5*s[2]))%1;X.fillRect(a0+s[0]*M.aw,t0+y*M.ah,1.5,M.ah*.03*s[2])}
+  const dying=M.ph==='dying',k=dying?M.pt/2.4:0;
+  if(dying&&!calm)X.translate((rnd()-.5)*8*(1-k),(rnd()-.5)*8*(1-k));
+  if(!dying||k<.62||Math.floor(tick*20)%2){X.globalAlpha=dying?Math.max(0,1-k*1.1):1;body(o,sw);X.globalAlpha=1
+   // heart: armoured until the cores are gone, then it opens
+   const[hx,hy]=P(.5+sw,c.heartY+o),op=open(),hr=r*1.7;
+   if(op&&!dying){const hg=X.createRadialGradient(hx,hy,0,hx,hy,hr*1.6);hg.addColorStop(0,'#ffffff');hg.addColorStop(.35,M.heart.hit>0?'#ffffff':cl[0]);hg.addColorStop(1,'rgba(255,255,255,0)');X.fillStyle=hg;X.beginPath();X.arc(hx,hy,hr*1.6*(calm?1:.92+.08*Math.sin(tick*9)),0,6.283);X.fill()}
+   X.strokeStyle=op?'#ffffff':cl[1];X.fillStyle=op?'rgba(255,255,255,.12)':cl[2];X.lineWidth=Math.max(2,r*.14);X.beginPath();for(let q=0;q<6;q++){const a=q*1.0472+(op&&!calm?tick*.8:0);X.lineTo(hx+Math.cos(a)*hr,hy+Math.sin(a)*hr)}X.closePath();X.fill();X.stroke();
+   if(!op){X.beginPath();for(let q=0;q<3;q++){const a=q*1.0472;X.moveTo(hx+Math.cos(a)*hr,hy+Math.sin(a)*hr);X.lineTo(hx-Math.cos(a)*hr,hy-Math.sin(a)*hr)}X.stroke()}
+   for(const cc of M.cores){const x0=cc.x+sw+(M.i?Math.sin(M.t*1.7+cc.x*9)*.03:0),y0=c.coreY+o+(M.i?Math.cos(M.t*1.3+cc.x*7)*.015:0),[x,y]=P(x0,y0);
+    if(M.i){X.strokeStyle=cl[1];X.lineWidth=Math.max(2,r*.16);X.beginPath();const[bx,by]=P(cc.x+sw,o+c.low-.05);X.moveTo(bx,by);X.quadraticCurveTo(bx,(by+y)/2,x,y-r);X.stroke()}
+    if(cc.hp>0){const cg=X.createRadialGradient(x,y,0,x,y,r*1.9);cg.addColorStop(0,'#ffffff');cg.addColorStop(.4,cc.hit>0?'#ffffff':cl[0]);cg.addColorStop(1,'rgba(255,255,255,0)');X.fillStyle=cg;X.beginPath();X.arc(x,y,r*1.9,0,6.283);X.fill();
+     X.strokeStyle='#ffffff';X.lineWidth=Math.max(1.5,r*.12);X.beginPath();X.arc(x,y,r,-1.571,-1.571+6.283*cc.hp/c.coreHP);X.stroke()}
+    else{X.fillStyle='#05040f';X.strokeStyle=cl[1];X.lineWidth=1.5;X.beginPath();X.arc(x,y,r*.8,0,6.283);X.fill();X.stroke()}}}
+  if(dying){const q=Math.max(0,(M.pt-1.5)/.9),[hx,hy]=P(.5,c.heartY);if(q>0){for(let i=0;i<3;i++){X.globalAlpha=Math.max(0,1-q-i*.1);X.strokeStyle=['#ffffff',cl[0],cl[1]][i];X.lineWidth=6-i*1.5;X.beginPath();X.arc(hx,hy,Math.max(M.aw,M.ah)*q*(1+i*.25),0,6.283);X.stroke()}X.globalAlpha=1;if(!calm){X.fillStyle='rgba(255,255,255,'+Math.max(0,.75*(1-q*2.2))+')';X.fillRect(a0,t0,M.aw,M.ah)}}}
+  // attacks: thin warning first, then the thing itself
+  for(const w of M.warns){const[x]=P(w.x,0);X.globalAlpha=calm?.6:.35+.4*Math.abs(Math.sin(tick*22));X.fillStyle='#ff5f6e';X.fillRect(x-1,t0+(c.low+o)*M.ah,2,M.ah);X.beginPath();const y=M.ay+M.ah*.83;X.moveTo(x-r*.7,y-r*.9);X.lineTo(x+r*.7,y-r*.9);X.lineTo(x,y);X.fill();X.globalAlpha=1}
+  for(const s of M.shards){const[x,y]=P(s.x,s.y);X.save();X.translate(x,y);X.rotate(s.rot);X.fillStyle=cl[3];X.strokeStyle=cl[0];X.lineWidth=2;X.beginPath();X.moveTo(0,-r);X.lineTo(r*.7,0);X.lineTo(0,r*1.2);X.lineTo(-r*.7,0);X.closePath();X.fill();X.stroke();X.restore()}
+  if(M.beam){const b=M.beam,[x0]=P(b.x-b.w/2,0),w=b.w*M.aw,y0=t0+(c.heartY+o)*M.ah;if(b.t<0){X.fillStyle='rgba(255,95,110,'+(calm?.16:.1+.12*Math.abs(Math.sin(tick*16)))+')';X.fillRect(x0,y0,w,M.ah);X.strokeStyle='#ff5f6e';X.lineWidth=2;X.setLineDash([8,8]);X.strokeRect(x0,y0,w,M.ah);X.setLineDash([])}
+   else{const bg=X.createLinearGradient(x0,0,x0+w,0);bg.addColorStop(0,'rgba(255,255,255,0)');bg.addColorStop(.25,cl[0]);bg.addColorStop(.5,'#ffffff');bg.addColorStop(.75,cl[0]);bg.addColorStop(1,'rgba(255,255,255,0)');X.globalAlpha=Math.max(0,1-b.t/.55*.5);X.fillStyle=bg;X.fillRect(x0,y0,w,M.ah);X.globalAlpha=1}}
+  for(const q of M.orbs){const[x,y]=P(q.x,q.y),og=X.createRadialGradient(x,y,0,x,y,r);og.addColorStop(0,'#ffffff');og.addColorStop(.4,cl[1]);og.addColorStop(1,'rgba(255,255,255,0)');X.fillStyle=og;X.beginPath();X.arc(x,y,r,0,6.283);X.fill()}
+  X.fillStyle='#7dfcff';for(const s of M.shots){const[x,y]=P(s.x,s.y);X.fillRect(x-1.5,y-r*.5,3,r)}
+  const[sx,sy]=P(M.x,.9);if(shipVis()){const z=Math.max(.7,r*2.6/(7.6*u));X.save();X.translate(sx,sy);X.scale(z,z);drawShip(0,0,-1.571);X.restore()}
+  for(let i=0;i<3;i++){const x=a0+12+i*16,y=t0+M.ah-9;X.fillStyle=i<M.hull?'#7dfcff':'rgba(125,252,255,.18)';X.beginPath();X.moveTo(x,y-7);X.lineTo(x+6,y+5);X.lineTo(x-6,y+5);X.closePath();X.fill()}
+  X.restore();X.strokeStyle=cl[0];X.lineWidth=2;X.globalAlpha=.8;X.strokeRect(a0,t0,M.aw,M.ah);X.globalAlpha=1;
+  if(state==='play'&&M.ph!=='leave'){X.fillStyle='rgba(255,255,255,.16)';X.fillRect(a0,t0-3,M.aw,4);X.fillStyle=open()?'#ffffff':cl[0];X.fillRect(a0,t0-3,M.aw*Math.max(0,total()/full()),4)}}
+ function bHud(){if(state!=='ready'||M.ax==null)return;const f=Math.round(Math.max(12,Math.min(16,u*2.1))),maxW=Math.min(M.aw-24,M.aw>M.ah*1.6?900:560),low=H<560;X.textAlign='center';X.font='600 '+f+'px '+MONO;
+  const lines=[''];for(const w of MODES.boss[1].split(' ')){const t=(lines[lines.length-1]+' '+w).trim();if(X.measureText(t).width>maxW)lines.push(w);else lines[lines.length-1]=t}
+  const named=low||FX.calm,y=low?M.ay+M.ah*.5:M.ay+M.ah*.6,head=named?f*2.6:0;X.fillStyle='rgba(5,6,31,.78)';X.fillRect(W/2-maxW/2-12,y-f-8-head,maxW+24,(lines.length+1.9)*f*1.35+16+head);
+  if(named){X.fillStyle=M.c.c[0];X.font='800 '+Math.round(f*1.9)+'px '+MONO;X.fillText(M.c.name.toUpperCase(),W/2,y-f*1.5,maxW)}X.fillStyle='#e8ecff';X.font='600 '+f+'px '+MONO;lines.forEach((l,i)=>X.fillText(l,W/2,y+i*f*1.35));
+  X.font='700 '+Math.round(f*1.25)+'px '+MONO;X.globalAlpha=FX.calm?1:.85+.15*Math.sin(tick*5);X.fillText('Tap to start',W/2,y+(lines.length+.6)*f*1.35);X.globalAlpha=1}
+ {const s0=startChaos,u0=updateMode,d0=drawMode,h0=drawModeHud,t0=modeTap,p0=shipPos,r0=startRun,i0=useItem,up0=update;
+  startChaos=function(){const i=due();if(i<0)return s0();done[i]=true;mode='boss';modeT=MDUR;nextChaos=score+20;gates=[];buoys=[];if(palI)setPal(0,true);parts=[];init(i);readyMsg='';state='ready';hud();
+   LOG.ev('Boss level started',{boss:CFG[i].name,score});tone(55,1.6,'sawtooth',.12,38);tone(82,1.6,'sawtooth',.08,57);for(let q=0;q<3;q++){tone(880,.16,'square',.05,0,q*.36);tone(660,.16,'square',.05,0,.18+q*.36)}
+   if(!FX.calm){FX.shake=1;FX.ab=1;const b=$('banner');if(b){b.innerHTML='<b>'+CFG[i].name+'</b><span>'+CFG[i].sub+'</span>';b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}}};
+  updateMode=function(dt){return mode==='boss'?bUpdate(dt):u0(dt)};
+  drawMode=function(){return mode==='boss'?bDraw():d0()};
+  drawModeHud=function(){return mode==='boss'?bHud():h0()};
+  modeTap=function(x,y){if(mode!=='boss')return t0(x,y);if(x!=null)ptrX=x};
+  shipPos=function(){if(mode!=='boss'||M.ax==null)return p0();const[x,y]=P(M.x,.9);return[x/u,y/u]};
+  startRun=function(){done=[false,false];return r0.apply(null,arguments)};
+  useItem=function(k){const ok=mode==='boss'&&k==='bomb'&&state==='play'&&items.bomb>0&&M.ph==='fight',r=i0.apply(null,arguments);if(ok){M.shards=[];M.warns=[];M.orbs=[];for(const t of targets()){hit(t,8);if(M.ph!=='fight')break}}return r};
+  // a boss that is due starts at the next moment of normal flight: at once, or right after a chaos round that is running
+  update=function(dt){if(state==='play'&&!mode&&due()>=0&&nextChaos>score)nextChaos=score;return up0(dt)}}
+ C.addEventListener('pointermove',e=>{if(mode==='boss'&&u)ptrX=e.clientX/u});
+ addEventListener('keydown',e=>{if(mode!=='boss'||state!=='play'||(e.target&&e.target.tagName==='INPUT'))return;const k=e.key.toLowerCase(),a=k==='arrowleft'||k==='a'?'l':k==='arrowright'||k==='d'?'r':k===' '||k==='arrowup'?'x':0;if(!a)return;e.preventDefault();e.stopImmediatePropagation();if(a!=='x')keys[a]=true},true);
+ addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')delete keys.l;if(k==='arrowright'||k==='d')delete keys.r});
+ RR_DEBUG.boss=()=>mode==='boss'&&M.ax!=null?{n:M.i+1,name:M.c.name,ph:M.ph,t:M.t,hull:M.hull,x:M.x,hp:total(),full:full(),open:open(),box:[M.ax,M.ay,M.aw,M.ah],shards:M.shards.length,warns:M.warns.length,beam:!!M.beam,orbs:M.orbs.length}:null;
+ RR_DEBUG.bossAuto=v=>{auto=!!v};RR_DEBUG.bossHit=()=>{if(mode==='boss'){inv=0;shieldT=0;hurt()}};RR_DEBUG.bossKill=()=>{if(mode==='boss'&&M.ph==='fight'){for(const c of M.cores)c.hp=0;M.heart.hp=1;hit(targets()[0],1)}};RR_DEBUG.bossDone=()=>done.slice()}
+// ==== BOSS END ====
 
 // Presentation only. Keep this bridge after all shipping UI and log wrappers.
 const arcade = createArcade(X, () => ({
