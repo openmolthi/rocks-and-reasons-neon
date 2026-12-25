@@ -148,3 +148,15 @@ body[data-mode=trail][data-phase=play] #tboost,body[data-mode=trail][data-phase=
 @keyframes scan{0%{transform:translateY(0);opacity:1}100%{transform:translateY(340px);opacity:0}}
 @media(max-height:560px) and (orientation:landscape){#shout{top:calc(env(safe-area-inset-top) + 66px);font-size:clamp(18px,4.4vw,34px)}#shout.xl{font-size:clamp(22px,5.6vw,44px)}}
 @media(prefers-reduced-motion:reduce){#shout,#wipe{display:none}}
+/* boss award reveal: the prizes flick past, one lands, then it flies to its counter */
+#award{position:fixed;left:50%;top:40%;z-index:4;width:112px;height:112px;margin:0;transform:translate(-50%,-50%) scale(.3);opacity:0;pointer-events:none;display:grid;place-items:center;border-radius:50%;border:3px solid var(--c,#ffd65e);background:radial-gradient(circle,#1b1447 0%,#0b0f35 70%);color:var(--c,#ffd65e);box-shadow:0 0 34px var(--c,#ffd65e),inset 0 0 22px #ffffff22;transition:transform .14s,opacity .14s}
+#award.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#award i{display:grid;place-items:center;font-style:normal}
+#award svg{width:58px;height:58px}
+#award span{font-size:62px;line-height:1}
+#award b{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);white-space:nowrap;font:normal 26px/1 var(--title);text-transform:uppercase;color:#fff;text-shadow:0 0 14px var(--c,#ffd65e),0 2px 0 #0b0f3a}
+#award.won{animation:awardWon .5s cubic-bezier(.2,.9,.2,1)}
+@keyframes awardWon{0%{transform:translate(-50%,-50%) scale(1.9) rotate(-18deg);filter:brightness(3)}60%{transform:translate(-50%,-50%) scale(.92)}100%{transform:translate(-50%,-50%) scale(1);filter:none}}
+#award.fly{transition:transform .45s cubic-bezier(.5,0,.8,.4),opacity .45s;opacity:.5}
+#award.fly b{opacity:0}
+@media(prefers-reduced-motion:reduce){#award{display:none}}
