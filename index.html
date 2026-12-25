@@ -1079,7 +1079,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='2026-12-25c',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='2026-12-25d',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -1354,14 +1354,12 @@ const PLUS=(()=>{
  const el=(tag,attrs,html)=>{const e=document.createElement(tag);for(const k in attrs||{})e.setAttribute(k,attrs[k]);if(html!=null)e.innerHTML=html;return e};
 
  // ---------- audio graph: music, effects and voice each get their own volume; one master follows the sound button
- let master=null,musBus,musLP,bassLP,padLP,dly,sfxBus,voxBus,noiseBuf;
+ let master=null,musOut,musBus,musLP,bassLP,padLP,dly,sfxBus,voxBus,noiseBuf;
  function ensure(){if(!A)return false;if(master)return true;try{
    master=A.createGain();master.gain.value=muted?0:1;
    const comp=A.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.2;master.connect(comp);comp.connect(A.destination);
-   musBus=A.createGain();musBus.gain.value=.0001;musLP=A.createBiquadFilter();musLP.type='lowpass';musLP.frequency.value=6000;musLP.Q.value=.5;musBus.connect(musLP);musLP.connect(master);
-   bassLP=A.createBiquadFilter();bassLP.type='lowpass';bassLP.frequency.value=620;bassLP.Q.value=2.5;bassLP.connect(musBus);
-   padLP=A.createBiquadFilter();padLP.type='lowpass';padLP.frequency.value=1150;padLP.Q.value=.4;padLP.connect(musBus);
-   dly=A.createDelay(1);dly.delayTime.value=.33;const fb=A.createGain(),wet=A.createGain();fb.gain.value=.3;wet.gain.value=.45;dly.connect(fb);fb.connect(dly);dly.connect(wet);wet.connect(musBus);
+   musOut=A.createGain();musOut.gain.value=.0001;musLP=A.createBiquadFilter();musLP.type='lowpass';musLP.frequency.value=6000;musLP.Q.value=.5;musOut.connect(musLP);musLP.connect(master);
+   dly=A.createDelay(1);dly.delayTime.value=.33;const fb=A.createGain(),wet=A.createGain();fb.gain.value=.3;wet.gain.value=.45;dly.connect(fb);fb.connect(dly);dly.connect(wet);wet.connect(musOut);
    sfxBus=A.createGain();sfxBus.gain.value=.95;sfxBus.connect(master);
    voxBus=A.createGain();voxBus.gain.value=1;voxBus.connect(master);
    const n=Math.floor(A.sampleRate*2);noiseBuf=A.createBuffer(1,n,A.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=prnd()*2-1;
@@ -1414,27 +1412,57 @@ const PLUS=(()=>{
  SFX.point=function(){const c=Math.min(combo++,14),f=660*Math.pow(2,(PENTA[c%5]+12*Math.floor(c/5))/12);tone(f,.08,'square',.05);tone(f*1.5,.1,'square',.04,0,.07)};
  {const f0=SFX.flap;SFX.flap=function(){f0();nz(.09,900,.8,.045,'bandpass',300)}}
 
- // ---------- music: a small step sequencer. Layers join as the level rises; the scene picks key, tempo and pattern.
- const mtof=m=>440*Math.pow(2,(m-69)/12);
- const PROG={title:[[57,1],[53,0],[48,0],[55,0]],flight:[[57,1],[53,0],[48,0],[55,0]],chaos:[[52,1],[48,0],[50,0],[47,1]],retro:[[48,0],[55,0],[57,1],[53,0]],rift:[[50,1],[50,1],[46,0],[48,0]],boss:[[50,1],[46,0],[48,0],[45,0]],over:[[57,1],[52,1],[53,0],[52,1]]};
- const LEAD={0:12,3:7,6:12,8:14,11:12,14:7,16:19,20:14,24:12,27:7,30:14};
- const MUS={scene:'',L:1,bpm:80,next:0,step:0,lp:0,vol:-1,duck:0};
- let paused=false;
+ // ---------- music: a step sequencer in three flavours, all in a chip voice (pulse waves, triangle bass, noise drums).
+ // Chill: title, report, question cards and levels 1-3. 8-bit: levels 4-6 and the Arcade Trilogy. Drum and bass:
+ // levels 7-9, overtime and the chaos rounds. Rift Run and the bosses keep their own patterns. A change of track
+ // crossfades over about a second: the old track keeps playing on its own gain while the new one fades in.
+ const mtof=m=>440*Math.pow(2,(m-69)/12),XF=1.1;
+ const PROG={chill:[[53,0],[52,1],[50,1],[48,0]],chip:[[57,1],[53,0],[48,0],[55,0]],dnb:[[57,1],[57,1],[53,0],[55,0]],dnbc:[[52,1],[48,0],[50,0],[47,1]],retro:[[48,0],[55,0],[57,1],[53,0]],rift:[[50,1],[50,1],[46,0],[48,0]],boss:[[50,1],[46,0],[48,0],[45,0]]};
+ const FLAV={title:'chill',chill:'chill',quiz:'chill',over:'chill',chip:'8-bit',retro:'8-bit',dnb:'drum and bass',dnbc:'drum and bass',rift:'rift',boss:'boss'};
+ const LD=[12,,14,12,,7,,12,16,,14,,12,,7,,19,,16,14,,12,,14,12,,7,,9,,12,];
+ const MUS={scene:'',L:1,lp:0,vol:-1,duck:0,decks:[],cur:null,count:{},changes:0};
+ let paused=false;const waves={};
+ function pw(duty){if(!waves[duty]){const n=24,re=new Float32Array(n),im=new Float32Array(n);for(let k=1;k<n;k++)re[k]=2/(k*Math.PI)*Math.sin(k*Math.PI*duty);waves[duty]=A.createPeriodicWave(re,im)}return waves[duty]}
  function osc(t,f,d,type,v,dest,atk,slide){const o=A.createOscillator(),g=A.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+(atk||.005));g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest);o.start(t);o.stop(t+d+.03);return g}
  function hit(t,d,freq,type,v,qv){const s=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();s.buffer=noiseBuf;f.type=type;f.frequency.value=freq;f.Q.value=qv||.7;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(musBus);s.start(t,prnd()*1.4,d+.05)}
+ // chip voice: a pulse wave with a flat body and a short release, like an old sound chip channel
+ function chip(t,m,d,v,duty,send){const o=A.createOscillator(),g=A.createGain();o.setPeriodicWave(pw(duty||.25));o.frequency.setValueAtTime(mtof(m),t);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+d*.7);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(musBus);if(send)g.connect(dly);o.start(t);o.stop(t+d+.02)}
+ const tri=(t,m,d,v)=>osc(t,mtof(m),d,'triangle',v,musBus,.004);
  const pluck=(t,m,d,v,type)=>{osc(t,mtof(m),d,type,v,musBus,.004).connect(dly)};
  const bass=(t,m,d)=>osc(t,mtof(m),d,'sawtooth',.11,bassLP,.006);
- const kick=t=>{osc(t,150,.17,'sine',.24,musBus,.002,42)};
+ const kick=(t,v)=>{osc(t,150,.17,'sine',.24*(v||1),musBus,.002,42)};
+ function reese(t,m,d){for(const c of[-11,11]){const o=A.createOscillator(),g=A.createGain();o.type='sawtooth';o.frequency.value=mtof(m);o.detune.value=c;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.05,t+.02);g.gain.setValueAtTime(.05,t+d*.8);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(bassLP);o.start(t);o.stop(t+d+.03)}osc(t,mtof(m),d,'sine',.085,musBus,.02)}
  function pad(t,root,third,d,v){for(const k of[0,third,7])for(const c of[-5,5]){const o=A.createOscillator(),g=A.createGain();o.type='sawtooth';o.frequency.value=mtof(root+k);o.detune.value=c;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.014*(v||1),t+d*.25);g.gain.linearRampToValueAtTime(.0001,t+d*1.05);o.connect(g);g.connect(padLP);o.start(t);o.stop(t+d*1.1)}}
- function step(n,t){const sc=MUS.scene,L=MUS.L,s=n%16,bar=n>>4,ch=PROG[sc][bar%4],root=ch[0],third=ch[1]?3:4,spb=60/MUS.bpm/4,tones=[0,7,12,12+third,19,12+third,12,7];
-  if(sc==='title'||sc==='over'){
-   if(s===0)pad(t,root,third,spb*16,1.5);
-   if(s%4===0)pluck(t,root+12+tones[(s/4+bar*3)%8],spb*6,.05,'triangle');
-   if(sc==='title'&&s===10)pluck(t,root+24+third,spb*5,.028,'sine');
+ function step(dk,n,t){const sc=dk.scene,L=dk.L,s=n%16,bar=n>>4,spb=60/dk.bpm/4;
+  if(FLAV[sc]==='chill'){ // slow, swung, soft: seventh chords, triangle bass, a quiet pulse arpeggio with echo, light drums
+   const ch=PROG.chill[bar%4],root=ch[0],T=ch[1]?[0,3,7,10]:[0,4,7,11],sw=s%2?spb*.3:0,q=sc==='over'||sc==='quiz'?.75:1;
+   if(s===0)pad(t,root,T[1],spb*16,1.3);
+   if(s===0||s===6||s===10)tri(t,root-12+(s===10?7:0),spb*(s===0?5:3),.1);
+   if(s%2===0)chip(t+sw,root+12+T[[0,1,2,3,2,1,3,2][(s/2+bar)%8]],spb*1.8,.02*q,.25,1);
+   if(sc!=='over'){if(s===0||s===10)kick(t,.55);if(s===4||s===12)hit(t,.07,2400,'bandpass',.04,1.2);if(s%2===0&&sc!=='quiz')hit(t+sw,.02,9000,'highpass',.011)}
+   const mel={0:T[2],3:T[3],6:12,8:14,12:12,14:T[3]};if(bar%4>=2&&mel[s]!=null&&sc!=='quiz')chip(t,root+12+mel[s],spb*2.6,.018,.125,1);
    return}
+  if(sc==='chip'){ // classic chiptune: four-on-the-floor, octave-bouncing triangle bass, fast pulse arpeggios, a square lead
+   const ch=PROG.chip[bar%4],root=ch[0],third=ch[1]?3:4;
+   if(s%4===0)kick(t,.9);if(s===4||s===12)hit(t,.1,1900,'bandpass',.07,.9);hit(t,.02,9000,'highpass',s%4===2?.028:.013);
+   if(s%2===0)tri(t,root-12+(s%4===2?12:0),spb*1.7,.13);
+   chip(t,root+12+[0,third,7,12][s%4],spb*.9,.018,.25,0);
+   if(L>=5||bar%2){let q=LD[(s+(bar%2)*16)%32];if(q!=null){if(q===16)q=12+third;chip(t,root+12+q,spb*1.8,.028,.5,1)}}
+   return}
+  if(sc==='dnb'||sc==='dnbc'){ // drum and bass: two-step break at about 172 bpm, ghost snares, a detuned bass under chip arpeggios
+   const ch=PROG[sc][bar%4],root=ch[0],third=ch[1]?3:4,c=sc==='dnbc';
+   if(s===0||s===10||(c&&s===6)||(bar%4===3&&s===14))kick(t,.9);
+   if(s===4||s===12){hit(t,.14,1800,'bandpass',.085,.8);osc(t,200,.07,'triangle',.05,musBus,.002,130)}
+   if(s===7||s===15||(bar%2&&s===9))hit(t,.05,2200,'bandpass',.035,1);
+   hit(t,.018,9500,'highpass',s%2?.012:.026);
+   if(s===0||s===8||(s===14&&bar%2))reese(t,root-24+(s===8?(bar%2?7:0):s===14?10:0),spb*(s===14?2:7.5));
+   chip(t,root+12+[0,third,7,12,7,third][s%6]+(L>=9||c?12:0),spb*.8,.015,.25,s%4===0);
+   if(bar%2===0&&(s===0||s===3||s===6))chip(t,root+24+(s===3?third:s===6?7:0),spb*1.5,.02,.125,1);
+   return}
+  const ch=PROG[sc][bar%4],root=ch[0],third=ch[1]?3:4,tones=[0,7,12,12+third,19,12+third,12,7];
   if(sc==='retro'){
-   if(s%2===0)osc(t,mtof(root-12+(s%8===6?12:0)),spb*1.6,'square',.05,musBus);
-   osc(t,mtof(root+12+tones[(s+bar)%8]),spb*.9,'square',.032,musBus);
+   if(s%2===0)chip(t,root-12+(s%8===6?12:0),spb*1.6,.045,.5,0);
+   chip(t,root+12+tones[(s+bar)%8],spb*.9,.028,.25,0);
    if(s%8===4)hit(t,.09,1800,'bandpass',.07);
    if(s%4===0)osc(t,120,.07,'square',.05,musBus,.002,50);
    return}
@@ -1443,34 +1471,28 @@ const PLUS=(()=>{
    if(s%2===0)bass(t,root-12+(s%8===6?12:0),spb*1.5);
    if(s===0||s===6||s===8||s===14)kick(t);if(s===4||s===12){hit(t,.22,1400,'bandpass',.12,.7);osc(t,160,.12,'triangle',.07,musBus,.002,90)}if(s%2===1)hit(t,.03,8500,'highpass',.02);
    if(s===0||s===3||s===6||s===11)for(const k of[0,7,12])osc(t,mtof(root+12+k),spb*1.8,'sawtooth',.022,padLP,.01);
-   if(bar%2&&s%4===2)pluck(t,root+24+[third,7,12,7][(s>>2)%4],spb*1.2,.028,'square');
+   if(bar%2&&s%4===2)chip(t,root+24+[third,7,12,7][(s>>2)%4],spb*1.2,.024,.25,1);
    return}
-  if(sc==='rift'){ // trench run: galloping low pulse, rising fifths, sparse high bell
-   if(s===0)pad(t,root,third,spb*16,.9);
-   if(s%4!==3)bass(t,root-12+(s%8===6?7:0),spb*.8);
-   if(s%4===0)kick(t);if(s%8===4)hit(t,.12,1900,'bandpass',.08,.8);if(s%2===1)hit(t,.025,9000,'highpass',.02);
-   if(s%4===2)pluck(t,root+12+[0,7,third,7][bar%4],spb*1.6,.03,'square');
-   if(s===0||s===10)osc(t,mtof(root+24+(bar%2?7:third)),spb*5,'triangle',.04,musBus,.02);
-   return}
-  const chaos=sc==='chaos';
-  if(s===0)pad(t,root,third,spb*16,chaos?.7:1);
-  if(chaos||s%2===0)bass(t,root-12+((chaos?s%4===2:L>=4&&s%8===6)?12:0),spb*(chaos?.9:1.7));
-  if(s%8===0||((L>=2||chaos)&&s%4===0))kick(t);
-  if((L>=3||chaos)&&s%8===4){hit(t,.13,1700,'bandpass',.085,.8);osc(t,190,.08,'triangle',.05,musBus,.002,120)}
-  if(L>=2||chaos){if(s%4===2)hit(t,.04,8000,'highpass',.035);else if((L>=6||chaos)&&s%2===1)hit(t,.025,9000,'highpass',.018)}
-  if(chaos||L>=5||s%2===0)pluck(t,root+12+tones[(s+(bar%2)*2)%8],spb*1.4,chaos?.034:.028+.0015*L,chaos?'sawtooth':'square');
-  if((L>=7||chaos)&&LEAD[n%32]!=null)osc(t,mtof(root+24+LEAD[n%32]),spb*3,'triangle',.045,musBus,.01)}
+  // rift: trench run: galloping low pulse, rising fifths, sparse high bell
+  if(s===0)pad(t,root,third,spb*16,.9);
+  if(s%4!==3)bass(t,root-12+(s%8===6?7:0),spb*.8);
+  if(s%4===0)kick(t);if(s%8===4)hit(t,.12,1900,'bandpass',.08,.8);if(s%2===1)hit(t,.025,9000,'highpass',.02);
+  if(s%4===2)chip(t,root+12+[0,7,third,7][bar%4],spb*1.6,.026,.5,1);
+  if(s===0||s===10)osc(t,mtof(root+24+(bar%2?7:third)),spb*5,'triangle',.04,musBus,.02)}
+ function deck(scene){const g=A.createGain(),bl=A.createBiquadFilter(),pl=A.createBiquadFilter(),now=A.currentTime;g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(1,now+(MUS.decks.length?XF:.4));
+  bl.type='lowpass';bl.frequency.value=620;bl.Q.value=2.5;bl.connect(g);pl.type='lowpass';pl.frequency.value=1150;pl.Q.value=.4;pl.connect(g);g.connect(musOut);return{scene,g,bl,pl,step:0,next:0,L:1,bpm:90,stopAt:0}}
  function musicSync(){if(!master)return;const now=A.currentTime,L=overtime()>0?10:level;
-  const sc=state==='title'?'title':state==='over'?'over':mode==='retro'?'retro':mode==='rift'?'rift':mode==='boss'?'boss':mode?'chaos':'flight';
-  if(sc!==MUS.scene){MUS.scene=sc;MUS.step=0}
-  MUS.L=L;MUS.bpm=(sc==='title'?76:sc==='over'?66:sc==='retro'?124:sc==='rift'?140:sc==='boss'?(M.c?M.c.bpm:112):sc==='chaos'?134:98+L*3.5)*(slowT>0&&state==='play'?.78:1);
-  const lp=paused?340:state==='quiz'||state==='ease'?640:state==='crash'?260:sc==='title'?5200:sc==='over'?3000:state==='ready'?1500:slowT>0?1300:12000;
+  const sc=state==='title'?'title':state==='over'?'over':state==='quiz'||state==='ease'?'quiz':mode==='retro'?'retro':mode==='rift'?'rift':mode==='boss'?'boss':mode?'dnbc':L<=3?'chill':L<=6?'chip':'dnb';
+  if(sc!==MUS.scene){MUS.scene=sc;MUS.changes++;for(const d of MUS.decks)if(!d.stopAt){d.stopAt=now+XF;d.g.gain.cancelScheduledValues(now);d.g.gain.setTargetAtTime(.0001,now,XF/4)}MUS.cur=deck(sc);MUS.decks.push(MUS.cur)}
+  MUS.L=MUS.cur.L=L;MUS.cur.bpm=(sc==='title'?80:sc==='over'?70:sc==='quiz'?84:sc==='chill'?88+L*2:sc==='chip'?120+L*2:sc==='dnb'?(L>9?176:172):sc==='dnbc'?174:sc==='retro'?124:sc==='rift'?140:(M.c?M.c.bpm:112))*(slowT>0&&state==='play'?.78:1);
+  const lp=paused?340:state==='crash'?300:sc==='title'||sc==='quiz'?5200:sc==='over'?3600:state==='ready'?2400:slowT>0?1300:12000;
   if(lp!==MUS.lp){const down=lp<MUS.lp;MUS.lp=lp;musLP.frequency.cancelScheduledValues(now);musLP.frequency.setTargetAtTime(lp,now,down?.08:.2)}
-  const vol=!pref.music?0:(paused?.4:state==='quiz'?.55:.85)*(now<MUS.duck?.45:1);
-  if(vol!==MUS.vol){MUS.vol=vol;musBus.gain.cancelScheduledValues(now);musBus.gain.setTargetAtTime(Math.max(.0001,vol),now,.15)}}
- setInterval(()=>{if(!master||muted||!pref.music||A.state!=='running'){MUS.next=0;return}
-  const now=A.currentTime;if(!MUS.scene)return;if(MUS.next<now)MUS.next=now+.06;
-  let guard=0;while(MUS.next<now+.2&&guard++<8){try{step(MUS.step,MUS.next)}catch(e){}MUS.next+=60/MUS.bpm/4;MUS.step++}},45);
+  const vol=!pref.music?0:(paused?.4:state==='quiz'?.7:.85)*(now<MUS.duck?.45:1);
+  if(vol!==MUS.vol){MUS.vol=vol;musOut.gain.cancelScheduledValues(now);musOut.gain.setTargetAtTime(Math.max(.0001,vol),now,.15)}}
+ setInterval(()=>{if(!master||muted||!pref.music||A.state!=='running'){for(const d of MUS.decks)d.next=0;return}const now=A.currentTime;
+  MUS.decks=MUS.decks.filter(d=>{if(d.stopAt&&now>d.stopAt+.4){try{d.g.disconnect()}catch(e){}return false}return true});
+  for(const d of MUS.decks){if(d.stopAt&&now>d.stopAt)continue;if(d.next<now)d.next=now+.06;musBus=d.g;bassLP=d.bl;padLP=d.pl;let guard=0;
+   while(d.next<now+.2&&guard++<10){try{step(d,d.step,d.next)}catch(e){MUS.err=String(e)}d.next+=60/d.bpm/4;d.step++;const f=FLAV[d.scene];MUS.count[f]=(MUS.count[f]||0)+1}}},45);
 
  // ---------- voice: every line the ship's computer shows is also a recorded clip (neon/voice/<group>-<number>.mp3)
  const EXTRA={
@@ -1657,7 +1679,7 @@ const PLUS=(()=>{
  // title card: sound switches and bank progress under the buttons
  $('title').insertAdjacentHTML('afterbegin','<div class="twinkle" aria-hidden="true"><i></i><i></i><i></i></div>');
  {const t=$('title').querySelector('.card'),box=toggles();box.id='ttog';($('how')||$('go')).insertAdjacentElement('afterend',box);$('tstats').insertAdjacentElement('afterend',prog);buildProg();paint();hud()}
- let meter=null;window.RR_DEBUG.plus={level(){if(!ensure())return null;if(!meter){meter=A.createAnalyser();meter.fftSize=4096;master.connect(meter)}const d=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(d);let pk=0,sq=0;for(const v of d){pk=Math.max(pk,Math.abs(v));sq+=v*v}return{peak:+pk.toFixed(3),rms:+Math.sqrt(sq/d.length).toFixed(4),state:A.state}},pref,get audio(){return{session:navigator.audioSession?navigator.audioSession.type:null,state:A?A.state:null,muted}},get paused(){return paused},openPause,closePause,get mus(){return{scene:MUS.scene,L:MUS.L,bpm:MUS.bpm,step:MUS.step,vol:MUS.vol,lp:MUS.lp,on:!!master}},get vo(){return{tok:VO.tok,talking:!!VO.src,cached:[...VO.buf.keys()]}},get runQ(){return runQ},get miss(){return miss},get got(){return[...got]},get fx(){return{pops:pops.length,rings:rings.length,sparks:sparks.length,comets:comets.length,tail:tail.length,sweep,mile,dots:document.querySelectorAll('.flydot').length}},setRun(n){runN=n},card:()=>card,text:shareText,lines:()=>{const o={};for(const k in QL)o[k]=QL[k];return o}};
+ let meter=null;window.RR_DEBUG.plus={level(){if(!ensure())return null;if(!meter){meter=A.createAnalyser();meter.fftSize=4096;master.connect(meter)}const d=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(d);let pk=0,sq=0;for(const v of d){pk=Math.max(pk,Math.abs(v));sq+=v*v}return{peak:+pk.toFixed(3),rms:+Math.sqrt(sq/d.length).toFixed(4),state:A.state}},pref,get audio(){return{session:navigator.audioSession?navigator.audioSession.type:null,state:A?A.state:null,muted}},get paused(){return paused},openPause,closePause,get mus(){const c=MUS.cur||{};return{scene:MUS.scene,flavour:FLAV[MUS.scene],L:MUS.L,bpm:c.bpm,step:c.step||0,vol:MUS.vol,lp:MUS.lp,on:!!master,decks:MUS.decks.length,fading:MUS.decks.filter(d=>d.stopAt).length,count:Object.assign({},MUS.count),changes:MUS.changes,err:MUS.err||''}},get vo(){return{tok:VO.tok,talking:!!VO.src,cached:[...VO.buf.keys()]}},get runQ(){return runQ},get miss(){return miss},get got(){return[...got]},get fx(){return{pops:pops.length,rings:rings.length,sparks:sparks.length,comets:comets.length,tail:tail.length,sweep,mile,dots:document.querySelectorAll('.flydot').length}},setRun(n){runN=n},card:()=>card,text:shareText,lines:()=>{const o={};for(const k in QL)o[k]=QL[k];return o}};
  return{}})();
 // ==== PLUS END ====
 // ==== TRAIL BEGIN ==== Chaos round "Trail Racer": light-trail duel on a grid. Every ship leaves a solid trail; running
