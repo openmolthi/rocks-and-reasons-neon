@@ -1079,7 +1079,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='2026-12-25m',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='2026-12-25n',KEY='rr_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -1945,7 +1945,7 @@ let bossOutcome='',bossLite=false;
  const SX=.15,FULL=1.1,HOLD=.3,AT=[100,200],CFG=[
   {name:'The Colossus',sub:'Boss level · 100 points',coreHP:12,heartHP:36,shot:[1.5,.95],laser:7,drones:0,sway:.045,swayV:.7,reward:25,awards:1,limit:55,c:['#ff5fa8','#8b6cff'],bpm:112},
   {name:'The Leviathan',sub:'Boss level · 200 points',coreHP:12,heartHP:46,shot:[1.45,1],laser:6.5,drones:4.6,sway:.05,swayV:1,reward:50,awards:2,limit:75,c:['#ffd65e','#ff5f4a'],bpm:126}];
- let done=[false,false],auto=false,down=false,pick=['a','a'],force='',fireId=null;const stick={id:null,ox:0,oy:0,dx:0,dy:0},REACH=46;const keys={},imgs={},won=[];
+ let done=[false,false],auto=false,down=false,pick=['a','a'],force='',fireId=null;const stick={id:null,ox:0,oy:0,dx:0,dy:0},REACH=46,DEAD=7;const keys={},imgs={},won=[];
  // the award reveal: the four prizes flick past, one lands, then it flies to its counter
  const AW={life:['Spare life','#ff6188','lv'],bomb:['Bomb','#ff7ab8','uBomb'],shield:['Shield','#84ffff','uShield'],slow:['Slow-mo','#b39bff','uSlow']},AK=Object.keys(AW);
  const drawAward=()=>{const pool=AK.filter(k=>k==='life'||items[k]<3);return pool[Math.floor(rnd()*pool.length)]};
@@ -1995,7 +1995,7 @@ let bossOutcome='',bossLite=false;
  function hit(t,n){t.o.hp-=n;t.o.hit=.12;fxp(t.px,t.py,n>2?14:3,n>2?'#ffffff':M.c.c[0],n>2?260:150,200,.35);if(n>2){ringFx(t.px,t.py,'#ffffff',t.r*3.2,.4);M.kick=Math.max(M.kick,.6);M.flashT=.1}
   if(t.o.hp<=0){burst(t.px/u,t.py/u,22,t.big?'#ffffff':M.c.c[0]);tone(90,.5,'sawtooth',.12,35);if(!FX.calm){FX.shake=1;FX.shock=.02;FX.shC=[t.px/W,1-t.py/H];FX.ab=1}
    M.kick=1;M.flashT=.16;ringFx(t.px,t.py,M.c.c[0],t.r*5,.6);fxp(t.px,t.py,26,M.c.c[1],320,300,.8,4);tone(150,.7,'sawtooth',.12,45);tone(98,.7,'sawtooth',.09,38,.05);
-   if(t.big){M.ph='dying';M.pt=0;clear();M.shots=[];M.blasts=[]}else{t.o.deadAt=M.t;addScore(2);if(open()){tone(220,.6,'sine',.09,880);M.laserT=2.4}}}}
+   if(t.big){M.ph='dying';M.pt=0;clear();M.shots=[];M.blasts=[]}else{t.o.deadAt=M.t;addScore(2);if(open()){tone(220,.6,'sine',.09,880);M.laserT=2.4;const hq=at(M.heart.p);for(let j=0;j<3;j++)M.rings.push({x:hq.px,y:hq.py,c:'#ffffff',r:hq.r*(5+j*3),t:-j*.18,d:.7})}}}}
  function end(outcome,msg){bossOutcome=outcome;LOG.ev('Boss level ended',{boss:M.c.name,boss_style:M.look.style,outcome,award:outcome==='defeated'?M.awards.join(' + '):'',points_gained:score-M.s0,seconds:Math.round((Date.now()-M.t0)/100)/10,score});endChaos();if(state==='ready')readyMsg=msg+' Tap to fly';else toast(msg)}
  // input: press = one shot and the start of a charge; release after a hold = blast
  function press(){if(mode!=='boss'||state!=='play'||M.ph==='dying'||M.ph==='leave'||M.ph==='award')return;down=true;M.charge=0;if(M.cool<=0){M.cool=.11;M.shots.push({x:M.sx+.04,y:M.y});M.fired++;tone(1000,.04,'square',.03,500)}}
@@ -2007,7 +2007,7 @@ let bossOutcome='',bossLite=false;
   M.auto=(M.auto||0)-1;if(M.auto<=0&&(ts.some(t=>Math.abs(t.y-M.y)*LC()<t.r)||M.drn.some(d=>Math.abs(d.y-M.y)<.05))){M.auto=8;press();down=false}}
  function bUpdate(dt){if(M.W!==W||M.H!==H)refit();modeT=MDUR;const f=slowF(),ft=dt*f,c=M.c;M.t+=ft;M.pt+=dt;M.cool-=dt;
   // steering: a thumb stick (or the keys) moves the ship freely, sideways and back and forth; a mouse leads it
-  let ix=0,iy=0;if(auto)pilot();else{if(stick.id!=null){ix=stick.dx/REACH;iy=stick.dy/REACH}ix+=(keys.r?1:0)-(keys.l?1:0);iy+=(keys.d?1:0)-(keys.u?1:0);const m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m}}
+  let ix=0,iy=0;if(auto)pilot();else{if(stick.id!=null){const d=Math.hypot(stick.dx,stick.dy);if(d>DEAD){const k=(d-DEAD)/(REACH-DEAD)/d;ix=stick.dx*k;iy=stick.dy*k}}   // a small dead zone, then analogue up to full speedix+=(keys.r?1:0)-(keys.l?1:0);iy+=(keys.d?1:0)-(keys.u?1:0);const m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m}}
   if(ix||iy){const v=440*dt;if(M.up){M.y+=ix*v/LC();M.sx-=iy*v/LA()}else{M.sx+=ix*v/LA();M.y+=iy*v/LC()}M.ty=M.y;M.txa=M.sx}M.lean=ix;
   M.ty=Math.max(.05,Math.min(.95,M.ty));M.txa=Math.max(.07,Math.min(.4,M.txa));const dy=M.ty-M.y,st=dt*1.7;M.y+=Math.abs(dy)<=st?dy:Math.sign(dy)*st;const dxa=M.txa-M.sx,sa=dt*1.1;M.sx+=Math.abs(dxa)<=sa?dxa:Math.sign(dxa)*sa;M.y=Math.max(.05,Math.min(.95,M.y));M.sx=Math.max(.07,Math.min(.4,M.sx));
   if(down&&M.ph!=='dying'&&M.ph!=='leave'){const was=M.charge;M.charge+=dt;if(was<HOLD&&M.charge>=HOLD)tone(260,FULL-HOLD,'sine',.05,1300);if(was<FULL&&M.charge>=FULL)tone(1568,.12,'square',.05)}
@@ -2095,9 +2095,9 @@ let bossOutcome='',bossLite=false;
    else{const og=X.createRadialGradient(0,0,0,0,0,z*1.5);og.addColorStop(0,'#ffffff');og.addColorStop(.4,'#ff4fd8');og.addColorStop(1,'rgba(255,79,216,0)');X.fillStyle=og;X.beginPath();X.arc(0,Math.sin(sp*1.4)*z*.3,z*1.5,0,6.283);X.fill();X.fillStyle='#b8860b';X.fillRect(-z*.35,-z*1.1+Math.sin(sp*1.4)*z*.3,z*.7,z*.35)}   // a juggled lantern
    X.restore()}
   for(const d of M.drn){const[x,y]=P(d.x,d.y),z=r*.8;X.fillStyle='#1a0b14';X.strokeStyle='#ffffff';X.lineWidth=3;X.beginPath();X.arc(x,y,z,0,6.283);X.fill();X.stroke();X.fillStyle='#ffffff';X.beginPath();X.arc(x-z*.35,y-z*.2,z*.2,0,6.283);X.arc(x+z*.35,y-z*.2,z*.2,0,6.283);X.fill();X.strokeStyle='#ffffff';X.beginPath();X.arc(x,y+z*.1,z*.5,.3,2.84);X.stroke()}
-  X.strokeStyle='#7dfcff';X.lineWidth=3;for(const s of M.shots)seg(s.x-.02,s.y,s.x+.02,s.y);
+  X.lineCap='round';X.strokeStyle='#0a2a3a';X.lineWidth=8;for(const s of M.shots)seg(s.x-.022,s.y,s.x+.022,s.y);X.strokeStyle='#7dfcff';X.lineWidth=5;for(const s of M.shots)seg(s.x-.02,s.y,s.x+.02,s.y);X.strokeStyle='#ffffff';X.lineWidth=2;for(const s of M.shots)seg(s.x-.012,s.y,s.x+.02,s.y);
   for(const b of M.blasts){const hh=(.035+.075*b.p)*LC(),[x1,y1]=P(b.x,b.y),[x0,y0]=P(b.x-.2,b.y),bg=X.createLinearGradient(x0,y0,x1,y1);bg.addColorStop(0,'rgba(125,252,255,0)');bg.addColorStop(.7,'#7dfcff');bg.addColorStop(1,'#ffffff');if(b.p>.5){X.strokeStyle='rgba(125,252,255,.28)';X.lineWidth=hh*3.4;X.lineCap='round';X.beginPath();X.moveTo(x0,y0);X.lineTo(x1,y1);X.stroke()}X.strokeStyle=bg;X.lineWidth=hh*2;X.lineCap='round';X.beginPath();X.moveTo(x0,y0);X.lineTo(x1,y1);X.stroke();if(b.p>.5){X.strokeStyle='#ffffff';X.lineWidth=hh*.5;X.beginPath();X.moveTo((x0+x1)/2,(y0+y1)/2);X.lineTo(x1,y1);X.stroke()}}
-  for(const q of M.rings){const kq=q.t/q.d;X.globalAlpha=(1-kq)*.9;X.strokeStyle=q.c;X.lineWidth=Math.max(1,5*(1-kq));X.beginPath();X.arc(q.x,q.y,q.r*(1-(1-kq)*(1-kq)),0,6.283);X.stroke()}
+  for(const q of M.rings){if(q.t<0)continue;const kq=q.t/q.d;X.globalAlpha=(1-kq)*.9;X.strokeStyle=q.c;X.lineWidth=Math.max(1,5*(1-kq));X.beginPath();X.arc(q.x,q.y,q.r*(1-(1-kq)*(1-kq)),0,6.283);X.stroke()}
   for(const q of M.fx){X.globalAlpha=Math.min(1,q.l*2.5);X.fillStyle=q.c;X.fillRect(q.x-q.z/2,q.y-q.z/2,q.z,q.z)}X.globalAlpha=1;
   const[sx,sy]=P(M.sx-(M.recoil||0),M.y);
   if(M.charge>=HOLD*.6&&state==='play'){if(!calm){const pp=power(),[cx2,cy2]=P(M.sx+.05,M.y);X.fillStyle='#7dfcff';for(let j=0;j<8;j++){const a=j*.785+tick*6,rr=r*(2.6-1.9*((tick*1.6+j*.13)%1));X.globalAlpha=.3+.6*pp;X.beginPath();X.arc(cx2+Math.cos(a)*rr,cy2+Math.sin(a)*rr,1.5+2*pp,0,6.283);X.fill()}X.globalAlpha=1}const p=power(),cr=r*(.5+1.3*p),[nx,ny]=P(M.sx+.05,M.y);X.globalAlpha=.9;X.strokeStyle=p>=1?'#ffffff':'#7dfcff';X.lineWidth=Math.max(2,r*.16);X.beginPath();X.arc(nx,ny,cr*(p>=1&&!calm?1+.12*Math.sin(tick*30):1),0,6.283);X.stroke();X.fillStyle='rgba(125,252,255,'+(.2+.4*p)+')';X.fill();X.globalAlpha=1}

@@ -1,6 +1,6 @@
 // Rocks and Reasons service worker: keeps the whole game available offline.
 // Bump VERSION whenever any cached file changes, so phones pick up the new build.
-const VERSION = 'rr-neon-2026-12-25-13';
+const VERSION = 'rr-neon-2026-12-25-14';
 const FILES = [
   './',
   './index.html',
