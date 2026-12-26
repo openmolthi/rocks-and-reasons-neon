@@ -1,7 +1,7 @@
 {
-  "name": "Rocks and Reasons Voyage 6.0",
+  "name": "Rocks and Reasons Voyage 6.1",
   "short_name": "R&R Voyage",
-  "description": "Voyage 6.0 \u00b7 The Cockpit Update. Swipe to steer Trail Racer and breach the Rift with seven torpedoes.",
+  "description": "Voyage 6.1 \u00b7 The Cockpit Update. Swipe to steer Trail Racer and breach the Rift with seven torpedoes.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

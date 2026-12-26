@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="application-version" content="6.0">
+<meta name="application-version" content="6.1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -149,7 +149,7 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 <div class="rule"><i>5</i><span>Now and then a chaos mode takes over for 18 seconds: shoot rocks, break bricks, hop lanes or slash mites.</span></div>
 <div class="rule"><i>6</i><span>Fly through buoys: <b>?</b> asks a question, <b>★</b> drops an extra, the prism repaints space. Scrape past a rock for a close-shave point.</span></div>
 <button class="big" id="go">Launch</button>
-<label class="small">Voyage 6.0 · <input type="checkbox" id="radioOn"> Ship computer reactions</label>
+<label class="small">Voyage 6.1 · <input type="checkbox" id="radioOn"> Ship computer reactions</label>
 <p class="small" id="tstats"></p>
 <p class="small">Works in airplane mode. In Safari, tap Share, then Add to Home Screen, and open it once while online.</p>
 </div></div>
@@ -854,7 +854,7 @@ function titleStats(){$('tstats').textContent=(best?'Best score: '+best+'. ':'')
 titleStats();
 
 // ---- chaos modes: short arcade-style rounds that switch in during a run ----
-const MODES={dark:['Lights Out','Tap to switch rails. Remember the X before it fades.'],mirror:['Mirror Universe','Tap to swap twins. Dodge the X on both sides.'],
+const MODES={dark:['Lights Out','Tap to switch rails. Remember the X before it fades.'],mirror:['Mirror Universe','Tap to swap twins. Dodge the X on both sides. It speeds up; 24 beams clears the round.'],
 blast:['Rock Blaster','Tap where you want to shoot. Big rocks split in two.'],brick:['Brick Belt','Slide your finger to move. Keep the orb bouncing.'],hop:['Lane Hop','Tap above your ship to hop up, below to step back, beside it to slide left or right. Reach the top for 3 points.'],blade:['Blade Guard','Tap toward a mite to slash it. Your drone helps out.']};
 const MDUR=18;
 Object.defineProperty(MODES,'iris',{value:['The Iris','Tap to switch rails. Dodge each beam to reflect it. Eight hits break the eye.']});
@@ -864,7 +864,7 @@ function nextBeam(){
  M.side=Math.random()<.5?0:1;
  M.right=mode==='mirror'&&Math.random()<.5;
  M.clock=0;
- M.period=mode==='iris'?1.95-M.count*.105:1.65;
+ M.period=mode==='iris'?1.95-M.count*.105:mode==='mirror'?Math.max(.25,1.1-M.count*.06):1.65;
  M.skip=false;
 }
 function railStep(dt){
@@ -872,7 +872,7 @@ function railStep(dt){
  if(M.clock<M.period)return;
  if(!M.skip&&M.side===M.lane&&shieldT<=0)return chaosOut('hit');
  M.count++;addScore(1);
- if(mode==='iris'&&M.count===8){chaosEnd='cleared';endChaos();chaosEnd='time up';return}
+ if(mode==='iris'&&M.count===8||mode==='mirror'&&M.count===24){chaosEnd='cleared';endChaos();chaosEnd='time up';return}
  nextBeam();
 }
 function railDraw(){
@@ -1230,7 +1230,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='voyage-6.0',KEY='voyage_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='voyage-6.1',KEY='voyage_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -2213,7 +2213,7 @@ Object.defineProperty(MODES,'rift',{value:['Rift Run','Dodge blocks and bolts. C
   return u0(dt)};
  drawMode=function(){d0();if(mode==='hop'&&M.sw){const x=M.sw.x*u,y=93*u,r=u*3.2;X.fillStyle='#3a0d1c';X.strokeStyle='#ff5f6e';X.lineWidth=Math.max(2,u*.4);X.beginPath();X.moveTo(x+r*1.4,y);X.lineTo(x,y-r);X.lineTo(x-r*1.4,y);X.lineTo(x,y+r);X.closePath();X.fill();X.stroke()}};
  // no countdown bar or label over the field any more
- drawModeHud=function(){if(BASE[mode]&&state==='play')return;return h0()};
+ drawModeHud=function(){if(BASE[mode]&&state==='play')return;if(mode==='mirror'&&state==='play'){const bw=W*.5;X.save();X.fillStyle='rgba(232,244,241,.18)';X.fillRect((W-bw)/2,H*.2,bw,5);X.fillStyle='#ffd166';X.fillRect((W-bw)/2,H*.2,bw*Math.max(0,1-M.count/24),5);X.font='700 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';X.fillStyle='#e8f4f1';X.textAlign='center';X.fillText(MODES[mode][0]+' · '+Math.max(0,24-M.count)+' beams left',W/2,H*.2+20);X.restore();return}return h0()};
  MODES.blast[1]='Tap where you want to shoot. Big rocks split in two. They come faster and faster. One hit ends the round.';
  MODES.brick[1]='Slide your finger to move. The orb speeds up and your bar shrinks. Lose the orb and the round is over.';
  MODES.hop[1]='Use the arrow pad to hop up, step back or slide. Top = 3 points. The lanes speed up, and the start lane is not safe for long. One hit ends the round.';
