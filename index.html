@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="application-version" content="6.0">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -148,7 +149,7 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 <div class="rule"><i>5</i><span>Now and then a chaos mode takes over for 18 seconds: shoot rocks, break bricks, hop lanes or slash mites.</span></div>
 <div class="rule"><i>6</i><span>Fly through buoys: <b>?</b> asks a question, <b>★</b> drops an extra, the prism repaints space. Scrape past a rock for a close-shave point.</span></div>
 <button class="big" id="go">Launch</button>
-<label class="small">Voyage 5.0 · <input type="checkbox" id="radioOn"> Ship computer reactions</label>
+<label class="small">Voyage 6.0 · <input type="checkbox" id="radioOn"> Ship computer reactions</label>
 <p class="small" id="tstats"></p>
 <p class="small">Works in airplane mode. In Safari, tap Share, then Add to Home Screen, and open it once while online.</p>
 </div></div>
@@ -801,7 +802,7 @@ for(const b of document.querySelectorAll('#pad button'))b.addEventListener('poin
 function show(id){for(const o of['title','quiz','over'])$(o).classList.toggle('on',o===id)}
 function flap(){ship.vy=-55;flame=.16;SFX.flap()}
 function tap(x,y){au();if(!fit())return;if(state==='play')mode?modeTap(x,y):flap();else if(state==='ready'){state='play';rampT=0;if(!mode)flap()}}
-C.addEventListener('pointerdown',e=>{e.preventDefault();if(u){ptrX=e.clientX/u;tap(e.clientX/u,e.clientY/u)}});
+C.addEventListener('pointerdown',e=>{e.preventDefault();if(u){ptrX=e.clientX/u;tap(e.clientX/u,e.clientY*100/C.getBoundingClientRect().height)}});
 C.addEventListener('pointermove',e=>{if(mode==='brick'&&u)ptrX=e.clientX/u});
 addEventListener('keydown',e=>{const key=e.key.toLowerCase();if(mode==='hop'&&(state==='play'||state==='ready')){const h=key==='arrowleft'||key==='a'?-1:key==='arrowright'||key==='d'?1:0,v=key==='arrowup'||key==='w'?-1:key==='arrowdown'||key==='s'?1:0;if(h||v){e.preventDefault();if(state==='ready')tap(M.hx,M.y);else modeTap(M.hx+h*20,M.y+v*20);return}}if(key==='z')useItem('bomb');else if(key==='x')useItem('shield');else if(key==='c')useItem('slow');if(e.code==='Space'||e.code==='ArrowUp'){if(state==='play'||state==='ready'){e.preventDefault();tap()}}else if(e.key==='1')useItem('bomb');else if(e.key==='2')useItem('shield');else if(e.key==='3')useItem('slow')});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')state='ready'});
@@ -1018,7 +1019,7 @@ function draw(){if(FX.on)X.clearRect(0,0,W,H);else{X.fillStyle=P.bg;X.fillRect(0
  if(shieldT>0&&!(shieldT<1.2&&Math.floor(tick*10)%2)){X.strokeStyle='rgba(63,208,192,.85)';X.lineWidth=Math.max(2,u*.5);X.fillStyle='rgba(63,208,192,.12)';const sp=shipPos();X.beginPath();X.arc(sp[0]*u,sp[1]*u,u*(5.2+.3*Math.sin(tick*8)),0,6.28);X.fill();X.stroke()}
  arcade.field();
  if(slowT>0){X.fillStyle='rgba(63,208,192,.07)';X.fillRect(0,0,W,H)}
- if(toastT>0&&state==='play'){X.fillStyle=P.acc;X.textAlign='center';X.font='800 '+Math.round(Math.max(18,u*2.8))+'px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';X.globalAlpha=Math.min(1,toastT*2);X.fillText(toastMsg,W/2,H*.27,W*.92);X.globalAlpha=1}
+ if(toastT>0&&state==='play'){X.fillStyle=P.acc;X.textAlign='center';X.font='800 '+Math.round(Math.max(18,u*2.8))+'px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';X.globalAlpha=Math.min(1,toastT*2);X.fillText(toastMsg,W/2,H*.13,W*.92);X.globalAlpha=1}
  if(state==='ready'){X.fillStyle=P.text;X.textAlign='center';X.font='700 '+Math.round(Math.max(18,u*3))+'px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';X.globalAlpha=FX.calm?1:.87+.13*Math.sin(tick*5);X.fillText(readyMsg,W/2,H*.62,W*.92);X.globalAlpha=1}
  drawModeHud();
  if(state==='ease'){X.fillStyle='rgba(6,20,25,'+(Math.min(1,easeT/EASE)*.45)+')';X.fillRect(0,0,W,H)}
@@ -1229,7 +1230,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='voyage-5.0',KEY='voyage_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='voyage-6.0',KEY='voyage_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -1538,6 +1539,7 @@ RR_DEBUG.dropOrb=()=>{if(mode==='brick'&&M.orb.on){ptrX=M.orb.x<Wu/2?Wu-2:2;M.px
 RR_DEBUG.points=n=>{score+=n;hud();return score};RR_DEBUG.centre=()=>{ship.y=50;ship.vy=0};RR_DEBUG.noChaos=()=>{nextChaos=1e9};RR_DEBUG.gates=()=>gates.filter(g=>g.x<Wu+14).length;
 // ==== PLAY END ====
 
+
 // ==== PLUS BEGIN ==== (music, more sound effects, computer voice, extra animation, pause menu, run recap, share,
 // question-bank progress, second looks at missed questions, first-time hints. Source: src/plus.js)
 // Rules for this block: it never calls Math.random (it has its own generator), never changes flight physics, and
@@ -1697,7 +1699,7 @@ const PLUS=(()=>{
   MUS.L=MUS.cur.L=L;MUS.cur.bpm=(sc==='title'?80:sc==='over'?70:sc==='quiz'?84:sc==='chill'?88+L*2:sc==='chip'?120+L*2:sc==='dnb'?(L>9?176:172):sc==='dnbc'?174:sc==='retro'?124:sc==='rift'?140:(M.c?M.c.bpm:112))*(slowT>0&&state==='play'?.78:1);
   const lp=paused?340:state==='crash'?300:sc==='title'||sc==='quiz'?5200:sc==='over'?3600:state==='ready'?2400:slowT>0?1300:12000;
   if(lp!==MUS.lp){const down=lp<MUS.lp;MUS.lp=lp;musLP.frequency.cancelScheduledValues(now);musLP.frequency.setTargetAtTime(lp,now,down?.08:.2)}
-  const vol=!pref.music?0:(paused?.4:state==='quiz'?.7:.85)*(now<MUS.duck?.45:1);
+  const vol=!pref.music||(mode==='rift'&&M.ph==='boom'&&M.distance<=40&&!M.hit)?0:(paused?.4:state==='quiz'?.7:.85)*(now<MUS.duck?.45:1);
   if(vol!==MUS.vol){MUS.vol=vol;musOut.gain.cancelScheduledValues(now);musOut.gain.setTargetAtTime(Math.max(.0001,vol),now,.15)}}
  setInterval(()=>{if(!master||muted||!pref.music||A.state!=='running'){for(const d of MUS.decks)d.next=0;return}const now=A.currentTime;
   MUS.decks=MUS.decks.filter(d=>{if(d.stopAt&&now>d.stopAt+.4){try{d.g.disconnect()}catch(e){}return false}return true});
@@ -1893,13 +1895,11 @@ const PLUS=(()=>{
  return{}})();
 // ==== PLUS END ====
 // ==== TRAIL BEGIN ==== Chaos round "Trail Racer": light-trail duel on a grid. Every ship leaves a solid trail; running
-// into any trail or the arena wall is a crash. Tap the left half of the screen to turn left, the right half to turn right
-// (relative to the ship's heading). Boost: hold the BOOST button, keep a turn tap held, or hold W or the arrow key
-// that points the way the ship is flying; it is bounded by an energy meter and eases in and out. Movement is always one
+// Swipe in screen directions, or use adaptive arrows. Hold BOOST for speed.
 // grid cell per step, however fast, so a boosted ship cannot skip over a trail or the wall. Source: src/trail.js. Own random generator; never calls Math.random, so the
 // rotation and random sequence of the other chaos rounds stay as they were. Untimed since 2026-12-25a: it ends on the first hit; the field filling with trails is the limit. It comes up as the 2nd chaos round of a
 // run and every 5th after that; ?chaos=trail makes it the first one.
-Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a trail. Tap left or right to turn. Hold BOOST to speed up for a moment. No clock: the round lasts until you touch a trail or the wall. A rival that crashes: +5.'],enumerable:false,writable:true});
+Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a trail. Swipe in any direction or tap an arrow. No reversing. Hold BOOST to speed up for a moment. No clock: the round lasts until you touch a trail or the wall. A rival that crashes: +5.'],enumerable:false,writable:true});
 {let sd=((Date.now()^0x51ed270b)>>>0)||7;const rnd=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};
  const DX=[0,1,0,-1],DY=[-1,0,1,0],COL=['#59efff','#ff6188','#ffd65e','#b39bff'];
  let rounds=0,force=false,auto=false,due=false,tapSide=0,tapT=0,btn=false,held=false,heldAt=0,forced=false;const keys={};
@@ -1910,8 +1910,8 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
  function craft(id,x,y,d){const c={id,x,y,px:x,py:y,d,path:[[x,y]],q:[]};M.grid[y*M.cols+x]=id;return c}
  // the space between HUD and item bar, and where the boost button goes
  function box(){const top=Math.ceil($('hud').getBoundingClientRect().bottom)+2,barTop=$('bar').getBoundingClientRect().top||H-70,bot=Math.floor(Math.min(H-8,barTop-8));
-  const aw=W-16,bs=H<560?44:50,wideA=aw>(bot-top)*1.6,ah=Math.max(120,bot-top-(wideA?0:bs+8));
-  const bb=$('bar').querySelector('button').getBoundingClientRect();bbtn.style.top=(wideA?bb.top+(bb.height-bs)/2:bot-bs)+'px';bbtn.style.height=bs+'px';return{top,aw,ah}}
+  const aw=W-16,bs=H<560?44:50,ah=Math.max(80,bot-top-bs-20);
+  steer.style.top=bbtn.style.top=(bot-bs)+'px';steer.style.setProperty('--bh',bs+'px');bbtn.style.height=bs+'px';return{top,aw,ah}}
  // The screen changed size mid-round (a phone browser's toolbar sliding in or out, or a rotation): keep the round and
  // its grid exactly as they are and only fit the same grid into the new space. Never restart the round for this.
  function refit(){const{top,aw,ah}=box();M.c=Math.min(aw/M.cols,ah/M.rows,16);M.ax=(W-M.cols*M.c)/2;M.ay=top+(ah-M.rows*M.c)/2;M.W=W;M.H=H}
@@ -1936,7 +1936,7 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
    // shielded: slide along a wall, pass through trails
    if(nx<0||ny<0||nx>=M.cols||ny>=M.rows){const l=(c.d+3)%4,r=(c.d+1)%4;c.d=run(c.x,c.y,l,9)>=run(c.x,c.y,r,9)?l:r;nx=c.x+DX[c.d];ny=c.y+DY[c.d];if(nx<0||ny<0||nx>=M.cols||ny>=M.rows){c.px=c.x;c.py=c.y;return true}}}
   if(c.d!==d0)c.path.push([c.x,c.y]);c.px=c.x;c.py=c.y;c.x=nx;c.y=ny;if(!M.grid[ny*M.cols+nx])M.grid[ny*M.cols+nx]=c.id;return true}
- function tUpdate(dt){if(M.W!==W||M.H!==H)refit();
+ function tUpdate(dt){if(M.W!==W||M.H!==H||!M.t)refit();
   M.t+=dt;modeT=MDUR;if(tapT>0)tapT-=dt;const f=slowF(); // no clock: the round lasts until the ship hits something
   M.pts+=dt*f;if(M.pts>=3){M.pts-=3;addScore(1)}
   const cap=M.t>30?3:2;M.spawn-=dt;if(M.spawn<=0&&M.riv.length<cap){spawn();M.spawn=M.riv.length<cap?1:4}
@@ -1956,16 +1956,42 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
  function dart(x,y,d,col){const s=M.c*1.15;X.save();X.translate(x,y);X.rotate(d*Math.PI/2);X.fillStyle=col;X.strokeStyle='#ffffff';X.lineWidth=Math.max(1,s*.08);
   X.beginPath();X.moveTo(0,-s);X.lineTo(s*.34,-s*.1);X.lineTo(s*.85,s*.55);X.lineTo(s*.3,s*.38);X.lineTo(0,s*.62);X.lineTo(-s*.3,s*.38);X.lineTo(-s*.85,s*.55);X.lineTo(-s*.34,-s*.1);X.closePath();X.fill();X.stroke();
   X.fillStyle='#0a0d2e';X.beginPath();X.ellipse(0,-s*.28,s*.13,s*.26,0,0,6.283);X.fill();X.restore()}
- function tDraw(){if(!M.grid)return;const w=M.cols*M.c,h=M.rows*M.c,k=state==='play'?Math.min(1,M.acc):1,kr=state==='play'?Math.min(1,M.racc||0):1,play=state==='play';
+ function tDraw(){if(!M.grid)return;arrows();const w=M.cols*M.c,h=M.rows*M.c,k=state==='play'?Math.min(1,M.acc):1,kr=state==='play'?Math.min(1,M.racc||0):1,play=state==='play';
   X.fillStyle='rgba(6,10,40,.5)';X.fillRect(M.ax,M.ay,w,h);
   X.strokeStyle='rgba(120,160,255,.09)';X.lineWidth=1;X.beginPath();for(let i=4;i<M.cols;i+=4){X.moveTo(M.ax+i*M.c,M.ay);X.lineTo(M.ax+i*M.c,M.ay+h)}for(let j=4;j<M.rows;j+=4){X.moveTo(M.ax,M.ay+j*M.c);X.lineTo(M.ax+w,M.ay+j*M.c)}X.stroke();
-  if(tapT>0&&!FX.calm){X.fillStyle='rgba(89,239,255,'+(.1*tapT/.18)+')';X.fillRect(tapSide<0?M.ax:M.ax+w/2,M.ay,w/2,h)}
   X.strokeStyle='#59e0ff';X.lineWidth=2;X.globalAlpha=.75;X.strokeRect(M.ax,M.ay,w,h);X.globalAlpha=1;
   // no clock any more: the top edge fills as the field fills with trails, which is what ends an untimed round
   if(play){let n=0;for(let i=0;i<M.grid.length;i++)if(M.grid[i])n++;X.fillStyle='#ffd65e';X.fillRect(M.ax,M.ay-3,w*Math.min(1,n/(M.grid.length*.6)),4)}
-  if(play&&M.t<4){X.globalAlpha=.5*Math.min(1,4-M.t);X.fillStyle='#e8ecff';X.font='700 '+Math.round(Math.max(11,M.c))+'px '+MONO;X.textBaseline='bottom';X.textAlign='left';X.fillText('◀ TURN LEFT',M.ax+8,M.ay+h-6);X.textAlign='right';X.fillText('TURN RIGHT ▶',M.ax+w-8,M.ay+h-6);X.textBaseline='alphabetic';X.globalAlpha=1}
   for(const r of M.riv){const[x,y]=trail(r,kr,COL[r.id-1]);dart(x,y,r.d,COL[r.id-1])}
   const[x,y]=trail(M.p,k,COL[0]);if(M.b>.1&&!FX.calm){const g=X.createRadialGradient(x,y,0,x,y,M.c*2.4);g.addColorStop(0,'rgba(255,255,255,'+(.75*M.b)+')');g.addColorStop(.4,'rgba(89,239,255,'+(.4*M.b)+')');g.addColorStop(1,'rgba(89,239,255,0)');X.fillStyle=g;X.beginPath();X.arc(x,y,M.c*2.4,0,6.283);X.fill()}if(shipVis()){const s=M.c*2.6/(7.6*u);X.save();X.translate(x,y);X.scale(s,s);drawShip(0,0,(M.p.d-1)*Math.PI/2);X.restore()}}
+ const steer=document.createElement('div');steer.id='steer6';steer.innerHTML='<button></button><button></button>';document.body.append(steer);
+ function arrows(){
+  const dirs=M.p.d%2?[0,2]:[3,1];
+  [...steer.children].forEach((b,i)=>{const d=dirs[i];if(b.dataset.dir===String(d))return;
+   b.dataset.dir=d;b.textContent='↑→↓←'[d];b.setAttribute('aria-label',['Up','Right','Down','Left'][d])})
+ }
+ function compass(d){
+  if(mode!=='trail'||state!=='play'||M.p.q.length)return;
+  const delta=(d-M.p.d+4)%4;if(delta===1||delta===3)turn(delta===1?1:-1)
+ }
+ for(const b of steer.children){
+  b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();compass(+b.dataset.dir)};
+  b.onclick=e=>{if(e.detail===0)compass(+b.dataset.dir)}
+ }
+ let swipe=null;
+ C.addEventListener('pointerdown',e=>{
+  if(mode!=='trail'||state!=='play'||!e.isPrimary)return;
+  swipe={id:e.pointerId,x:e.clientX,y:e.clientY,round:M};C.setPointerCapture(e.pointerId)
+ });
+ function drag(e){
+  if(!swipe||swipe.id!==e.pointerId||swipe.round!==M)return;
+  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<15)return;
+  swipe=null;held=false;compass(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0))
+ }
+ C.addEventListener('pointermove',drag);
+ C.addEventListener('pointerup',drag);
+ C.addEventListener('lostpointercapture',()=>swipe=null);
  const turn=t=>{if(mode!=='trail'||state!=='play')return;if(M.p.q.length<2)M.p.q.push(t);tapSide=t;tapT=.18;tone(t<0?520:660,.05,'triangle',.06)};
  {const s0=startChaos,u0=updateMode,d0=drawMode,h0=drawModeHud,t0=modeTap,p0=shipPos,r0=startRun,i0=useItem;
   startChaos=function(){rounds++;const retro=!retroDone&&score>=RETRO_AT;if(rounds%5===(swapRace?3:2))due=true;if(!retro&&(force||due)){force=due=false;modeOrder.push('trail')}
@@ -1979,7 +2005,7 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
    let y=low?M.ay+f*3.2:wide?M.ay+f+10:H*.37+Math.max(96,Math.min(W*.09,76)+58);if(low||(FX.calm&&!wide)){X.fillStyle='#ffd65e';X.font='800 '+Math.round(f*1.7)+'px '+MONO;X.fillText(MODES.trail[0],W/2,y-f*1.6);X.fillStyle='#e8ecff';X.font='600 '+f+'px '+MONO}
    X.fillStyle='rgba(5,6,31,.72)';X.fillRect(W/2-maxW/2-10,y-f-6,maxW+20,(lines.length+1.9)*f*1.35+10);X.fillStyle='#e8ecff';lines.forEach((l,i)=>X.fillText(l,W/2,y+i*f*1.35));
    X.font='700 '+Math.round(f*1.25)+'px '+MONO;X.globalAlpha=FX.calm?1:.85+.15*Math.sin(tick*5);X.fillText('Tap to start',W/2,y+(lines.length+.6)*f*1.35);X.globalAlpha=1};
-  modeTap=function(x,y){if(mode!=='trail')return t0(x,y);if(x!=null)turn(x<Wu/2?-1:1)};
+  modeTap=function(x,y){if(mode!=='trail')return t0(x,y);return};
   shipPos=function(){if(mode!=='trail'||!M.p)return p0();const[x,y]=px(M.p,state==='play'?Math.min(1,M.acc):1);return[x/u,y/u]};
   startRun=function(){rounds=0;due=false;return r0.apply(null,arguments)};
   useItem=function(k){const ok=mode==='trail'&&k==='bomb'&&state==='play'&&items.bomb>0,r=i0.apply(null,arguments);
@@ -1995,55 +2021,112 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
  RR_DEBUG.trailAuto=v=>{auto=!!v};RR_DEBUG.trailBoost=v=>{forced=!!v};RR_DEBUG.trailCol=x=>{const o=[];for(let y=0;y<M.rows;y++)o.push(M.grid[y*M.cols+x]);return o};RR_DEBUG.trailRounds=()=>rounds}
 // ==== TRAIL END ====
 // ==== RIFT BEGIN ==== Chaos round "Rift Run": a trench flight seen from behind. Three lanes; pylons and plasma bolts
-// need a lane change, low beams need a short climb. At the end a core port opens in one lane: line up and fire.
-// A hit destroys the station (+15); a miss just ends the round. Source: src/rift.js. Own random generator, never
-// Math.random. It is due at the 3rd chaos round of a run and every 5th after that; if the 50-point special level takes that slot, it comes one round later; ?chaos=rift makes it the first.
-Object.defineProperty(MODES,'rift',{value:['Rift Run','Fly the trench. Change lanes around pylons and plasma, climb over low beams. At the end, line up with the core port and fire.'],enumerable:false,writable:true});
+// Five relays must fall before the core. One spare torpedo. Source: src/rift.js.
+Object.defineProperty(MODES,'rift',{value:['Rift Run','Dodge blocks and bolts. Climb over gold beams. Align and FIRE on green: 5 relays + core. 7 shots, one spare.'],enumerable:false,writable:true});
 {let sd=((Date.now()^0x2f6e2b1)>>>0)||11;const rnd=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};
- const T_RUN=15,CL=.8,WIN=[.1,.4],K=6;
+ const LEG=4.4,T_RUN=5*LEG,CL=.8,WIN=[.04,.68],K=6;
  let rounds=0,force=false,auto=false,due=false;try{force=new URLSearchParams(location.search).get('chaos')==='rift'}catch(e){}
  const ic=p=>'<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 24 24"><path d="'+p+'"/></svg>';
  const pad=document.createElement('div');pad.id='rpad';pad.setAttribute('role','group');pad.setAttribute('aria-label','Rift Run controls');
  pad.innerHTML='<div><button data-r="l" aria-label="Lane left">'+ic('M15 5l-7 7 7 7')+'</button><button data-r="r" aria-label="Lane right">'+ic('M9 5l7 7-7 7')+'</button></div><div><button data-r="u" aria-label="Climb">'+ic('M5 15l7-7 7 7')+'</button><button data-r="f" id="rfire" aria-label="Fire torpedo">FIRE<b></b></button></div>';
  document.body.appendChild(pad);
  function box(){const top=Math.ceil($('hud').getBoundingClientRect().bottom)+2,barTop=$('bar').getBoundingClientRect().top||H-70,bot=Math.floor(Math.min(H-8,barTop-8));
-  const aw=W-16,bs=H<560?46:56;let ah=Math.max(120,bot-top);const wide=aw>ah*1.6;if(!wide)ah-=bs+10;
-  pad.style.top=(bot-bs-(wide?5:0))+'px';pad.style.setProperty('--bs',bs+'px');return{top,aw,ah,bs}}
+  const aw=W-16,bs=H<560?46:56,ah=Math.max(72,bot-top-bs-8);
+  pad.style.top=(bot-bs)+'px';pad.style.setProperty('--bs',bs+'px');return{top,aw,ah,bs}}
  // screen size changed mid-round (browser toolbar, rotation): keep the round, only move the picture into the new space
  function refit(){const{top,aw,ah,bs}=box();M.ay=top;M.aw=aw;M.ah=ah;M.bs=bs;M.W=W;M.H=H}
  function init(){const{top,aw,ah,bs}=box();
-  M={t:0,W,H,bs,ax:8,ay:top,aw,ah,ph:'run',run:0,lane:1,lx:1,climb:0,obs:[],spawn:1.1,n:0,beams:0,torp:2,port:null,boomT:0,hit:false,scroll:0,last:-1};label()}
- const geo=()=>{const cx=M.ax+M.aw/2,hy=M.ay+M.ah*.3,by=M.ay+M.ah*.84,hw=M.aw>M.ah*1.6?Math.min(M.ah,M.aw/2-(2*M.bs+64)):Math.min(M.aw*.44,M.ah*.72);return{cx,hy,by,hw,lw:hw*2/3,wh:(by-hy)*.6}};
+  M={t:0,W,H,bs,ax:8,ay:top,aw,ah,ph:'run',run:0,lane:1,lx:1,climb:0,obs:[],spawn:1.1,n:0,beams:0,torp:7,relays:0,distance:3300,mark:null,hold:0,beep:0,note:"",noteT:0,port:null,boomT:0,hit:false,scroll:0,last:-1};label()}
+ const geo=()=>{const cx=M.ax+M.aw/2,hy=M.ay+M.ah*.3,by=M.ay+M.ah*.84,hw=Math.min(M.aw*.44,M.ah*.65);return{cx,hy,by,hw,lw:hw*2/3,wh:(by-hy)*.6}};
  const sc=d=>1/(1+Math.max(-.12,d)*K);
  const alt=()=>M.climb>0?Math.sin(Math.PI*(1-M.climb/CL)):0;
- const label=()=>{const b=$('rfire').querySelector('b');b.textContent=M.torp!=null?'×'+M.torp:'';$('rfire').classList.toggle('hot',M.ph==='port'&&M.torp>0)};
- function row(){const n=M.n++;let t=rnd()*100,k=n<3?'block':t<30?'block':t<55?'double':t<80?'beam':'bolt';if(k==='beam'&&M.last==='beam')k='block';M.last=k;
-  const l=Math.floor(rnd()*3);
-  if(k==='beam'){M.beams++;M.obs.push({k,d:1,v:1,lanes:[0,1,2],cue:M.beams<=2})}
-  else if(k==='double')M.obs.push({k:'block',d:1,v:1,lanes:[0,1,2].filter(x=>x!==l)});
-  else M.obs.push({k,d:k==='bolt'?1.25:1,v:k==='bolt'?1.7:1,lanes:[l]});
-  M.spawn=1.3-.5*Math.min(1,M.run/T_RUN)}
+ const label=()=>{const b=$('rfire').querySelector('b');if(b.textContent!=='×'+M.torp)b.textContent='×'+M.torp;$('rfire').classList.toggle('hot',locked()&&M.torp>0)};
+ function row(){
+  // Resolve each hazard before the relay enters its firing window.
+  const k=['block','bolt','beam','double','block'][M.n++],lane=Math.floor(rnd()*3);
+  const lanes=k==='beam'?[0,1,2]:k==='double'?[0,1,2].filter(x=>x!==lane):[lane];
+  M.obs.push({k:k==='double'?'block':k,d:1,v:1,lanes,cue:true})
+ }
+ const aligned=()=>M.port&&M.lane===M.port.lane&&Math.abs(M.lx-M.lane)<.2;
+ const locked=()=>aligned()&&M.port.d>=WIN[0]&&M.port.d<=WIN[1]&&M.ph!=='boom';
+ function notice(text){M.note=text;M.noteT=.72}
+ function counter(ft){
+  const old=M.distance;
+  M.distance=Math.max(0,Math.ceil(M.run<T_RUN?3300-2800*M.run/T_RUN:500*(1-(M.run-T_RUN)/3)));
+  M.hold-=ft;M.beep-=ft;M.noteT-=ft;
+  for(const n of [3000,2000,1000,500,100,0])if(old>n&&M.distance<=n){M.mark=n;M.hold=.52;M.beep=0}
+  if(M.beep<=0&&M.distance>40){
+   const q=1-M.distance/3300;M.beep=.72-.61*q;tone(430+740*q,.045,'square',.035)
+  }
+ }
  function move(dir){if(mode!=='rift'||state!=='play'||M.ph==='boom')return;const n=Math.max(0,Math.min(2,M.lane+dir));if(n!==M.lane){M.lane=n;tone(dir<0?500:620,.05,'triangle',.06)}}
  function climb(){if(mode!=='rift'||state!=='play'||M.ph==='boom'||M.climb>0)return;M.climb=CL;tone(380,.22,'sine',.08,900)}
- function fire(){if(mode!=='rift'||state!=='play')return;if(M.ph!=='port'||!M.torp){tone(160,.06,'square',.04);return}
-  M.torp--;label();const p=M.port,on=Math.round(M.lx)===p.lane&&M.lane===p.lane,inw=p.d>=WIN[0]&&p.d<=WIN[1];tone(900,.25,'sawtooth',.07,220);
-  if(on&&inw){M.ph='boom';M.boomT=1.7;M.hit=false;label()}else toast(!on?'Off target':p.d>WIN[1]?'Too early':'Too late')}
+ function fire(){
+  if(mode!=='rift'||state!=='play'||M.ph==='boom')return;
+  if(!M.port){notice('WAIT · NO LOCK');return}
+  M.torp--;
+  if(!locked()){
+   tone(160,.13,'square',.055);
+   notice(!aligned()?'MISS · ALIGN':M.port.d>WIN[1]?'MISS · EARLY':'MISS · LATE');
+   if(M.torp<6-M.relays)return finish('ammo depleted','Two misses. Not enough torpedoes.');
+  }else if(M.ph==='port'){
+   M.ph='boom';M.boomT=1.7;M.hit=false;M.noteT=0;
+  }else{
+   tone(840,.14,'triangle',.09,1350);M.relays++;notice('HIT · '+M.relays+'/5');M.port=null;
+  }
+  label()
+ }
  function finish(why,msg){chaosEnd=why;endChaos();chaosEnd='time up';if(state==='ready')readyMsg=msg+' Tap to fly';else toast(msg)}
  function pilot(){let o=null;for(const q of M.obs)if(!q.done&&q.d<.5&&(!o||q.d<o.d))o=q;
-  if(M.ph==='port'){if(M.lane!==M.port.lane)M.lane+=Math.sign(M.port.lane-M.lane);else if(M.port.d<.3&&M.torp&&Math.round(M.lx)===M.lane)fire();return}
+  if(M.port&&M.ph!=='boom'){if(M.lane!==M.port.lane)M.lane+=Math.sign(M.port.lane-M.lane);else if(M.port.d<.47&&M.torp&&Math.round(M.lx)===M.lane)fire();return}
   if(!o)return;if(o.k==='beam'){if(o.d<.16)climb()}else if(o.lanes.includes(M.lane)){const fr=[0,1,2].filter(x=>!o.lanes.includes(x)).sort((a,b)=>Math.abs(a-M.lane)-Math.abs(b-M.lane))[0];M.lane+=Math.sign(fr-M.lane)}}
- function rUpdate(dt){if(M.W!==W||M.H!==H)refit();
+ function rUpdate(dt){if(M.W!==W||M.H!==H||M.t===0)refit();
   modeT=MDUR;const f=slowF(),ft=dt*f;M.t+=dt;if(auto)pilot();
-  const v=.4+.2*Math.min(1,M.run/T_RUN);M.scroll+=v*ft;
+  const v=.62;M.scroll+=v*ft;
   const dl=M.lane-M.lx,st=dt*9;M.lx+=Math.abs(dl)<=st?dl:Math.sign(dl)*st;if(M.climb>0)M.climb=Math.max(0,M.climb-ft);
+  if(M.ph==='boom'&&M.distance>0){M.run+=ft;counter(ft);M.port.d=Math.max(.04,M.distance/500);return}
   if(M.ph==='boom'){M.boomT-=dt;if(!M.hit&&M.boomT<1.25){M.hit=true;const g=geo();addScore(15);boom();for(let i=0;i<5;i++)burst((g.cx+(rnd()-.5)*g.hw)/u,(g.hy-M.ah*.1+(rnd()-.5)*M.ah*.15)/u,18,['#ff5fa8','#ffd65e','#7dfcff'][i%3]);
     if(!FX.calm){FX.shake=1;FX.shock=.02;FX.shC=[.5,1-(g.hy/H)];FX.ab=1}toast('Core breached +15')}
    if(M.boomT<=0)return finish('cleared','Rift Run cleared! Station destroyed.');return}
-  if(M.ph==='run'){M.run+=ft;M.spawn-=ft;if(M.run<T_RUN){if(M.spawn<=0)row()}else if(!M.obs.length){M.ph='port';M.port={lane:Math.floor(rnd()*3),d:1};label();tone(440,.5,'sine',.08,880)}}
+  M.run+=ft;counter(ft);
+  const leg=Math.floor(M.run/LEG),phase=M.run-leg*LEG;
+  if(M.relays<Math.min(5,leg))return finish('relay missed','Relay '+(M.relays+1)+' missed. Fire on green.');
+  if(M.run<T_RUN){
+   if(M.n<=leg)row();
+   if(phase>=1.84&&M.relays===leg){
+    if(!M.port)M.port={lane:Math.floor(rnd()*3),d:1};
+    M.port.d=(LEG-phase)/(LEG-1.84)
+   }
+  }else{
+   if(!M.port){M.ph='port';M.port={lane:Math.floor(rnd()*3),d:1}}
+   M.port.d=Math.max(0,1-(M.run-T_RUN)/3);
+   if(!M.distance)return finish('port missed','Core missed. Fire on green.')
+  }
+  label();
   for(const o of M.obs){o.d-=v*o.v*ft;if(!o.done&&o.d<=.04){o.done=true;const l=Math.round(M.lx),hit=o.k==='beam'?alt()<.45:o.lanes.includes(l);
     if(hit){if(vuln())return crash();const g=geo();burst((g.cx+(l-1)*g.lw)/u,g.by/u,8,'#7dfcff')}else addScore(1)}}
   M.obs=M.obs.filter(o=>o.d>-.1);
-  if(M.ph==='port'){M.port.d-=v*.55*ft;if(M.port.d<=.03)return finish('port missed','Rift Run over: port missed.')}}
+ }
+ // Segments a-g, drawn directly so the counter also works offline.
+ function digits(value,x,y,z,color){
+  X.save();X.translate(x,y);X.scale(z,z);X.fillStyle=color;
+  const bars=[[1,0,6,1],[7,1,1,6],[7,8,1,6],[1,14,6,1],[0,8,1,6],[0,1,1,6],[1,7,6,1]];
+  for(const ch of String(value).padStart(3,'0')){
+   const mask=[63,6,91,79,102,109,125,7,127,111][+ch];
+   bars.forEach((b,i)=>{if(mask&(1<<i))X.fillRect(...b)});X.translate(10,0)
+  }X.restore()
+ }
+ function instruments(){
+  const x=M.ax+6,y=M.ay+4,z=Math.min(2.25,M.aw/168,M.ah/82),p=M.port;
+  X.save();X.fillStyle='#040822ec';X.fillRect(M.ax,M.ay,M.aw,18*z+5);
+  digits(M.distance,x,y,z,M.distance===0?'#fff6b4':M.distance<=500?'#ffbe53':'#73faff');
+  if(M.hold>0&&M.distance>0)digits(M.mark,x+43*z,y+2*z,z*.72,'#fff6b4');
+  X.textAlign='right';X.font='bold '+Math.max(11,Math.round(7*z))+'px monospace';
+  X.fillStyle='#f9fcff';X.fillText((M.relays===5?'CORE':M.relays+'/5')+'  ◆ '+M.torp,W-x,y+6*z+2,M.aw*.47);
+  X.fillStyle=locked()?'#7dff9e':'#ffd65e';
+  const cue=M.ph==='boom'?'CORE LOCKED':M.noteT>0?M.note:!p?M.obs[0]?.k==='beam'?'▲ CLIMB':'DODGE':!aligned()?['← LEFT','CENTER','RIGHT →'][p.lane]:locked()?'FIRE':p.d<WIN[0]?'LATE':'WAIT';
+  X.fillText(cue,W-x,y+15*z+1,M.aw*.47);X.restore()
+ }
  function hex(x,y,r,rot){X.beginPath();for(let i=0;i<6;i++){const a=rot+i*Math.PI/3;X.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}X.closePath()}
  function manta(x,y,z,bank){X.save();X.translate(x,y);X.rotate(bank);
   X.fillStyle='rgba(125,252,255,'+(.55+.25*Math.sin(tick*30))+')';for(const e of[-.42,.42]){X.beginPath();X.ellipse(e*z,z*.1,z*.16,z*.2,0,0,6.283);X.fill()}
@@ -2070,15 +2153,18 @@ Object.defineProperty(MODES,'rift',{value:['Rift Run','Fly the trench. Change la
   X.strokeStyle='rgba(120,150,255,.16)';X.beginPath();for(const m of[-1,1]){X.moveTo(cx+m*lw*.5*sf,fy(sf));X.lineTo(cx+m*lw*.5*sb,t1)}X.stroke();
   const drawOb=o=>{const s=sc(o.d),y=fy(s);
    if(o.k==='beam'){const h=wh*s*.22;X.fillStyle='#3a2a05';X.strokeStyle='#ffd65e';X.lineWidth=Math.max(1,3*s);X.fillRect(cx-hw*s,y-h,hw*2*s,h);X.strokeRect(cx-hw*s,y-h,hw*2*s,h);
-    if(o.cue&&o.d<.75&&o.d>.02){X.fillStyle='#ffd65e';X.textAlign='center';X.font='800 '+Math.round(Math.max(10,26*s))+'px '+MONO;X.fillText('▲ CLIMB',cx,y-h-6*s-2)}return}
+    return}
    for(const l of o.lanes){const x=cx+(l-1)*lw*s;
     if(o.k==='bolt'){const r=lw*s*.26,yy=y-wh*s*.3;if(o.d>.45){X.globalAlpha=calm?.5:.3+.3*Math.sin(tick*18);X.fillStyle='#7dff9e';X.beginPath();X.moveTo(cx+(l-1.4)*lw,by);X.lineTo(cx+(l-.6)*lw,by);X.lineTo(cx+(l-.75)*lw*sc(.3),fy(sc(.3)));X.lineTo(cx+(l-1.25)*lw*sc(.3),fy(sc(.3)));X.closePath();X.fill();X.globalAlpha=1}
      const bg=X.createRadialGradient(x,yy,0,x,yy,r*2.2);bg.addColorStop(0,'#ffffff');bg.addColorStop(.3,'#7dff9e');bg.addColorStop(1,'rgba(125,255,158,0)');X.fillStyle=bg;X.beginPath();X.arc(x,yy,r*2.2,0,6.283);X.fill();continue}
     const w=lw*s*.84,h=wh*s*1.2;X.fillStyle='#1a0f3a';X.strokeStyle='#ff5fa8';X.lineWidth=Math.max(1,3*s);X.fillRect(x-w/2,y-h,w,h);X.strokeRect(x-w/2,y-h,w,h);X.globalAlpha=.6;X.beginPath();X.moveTo(x-w/2,y-h);X.lineTo(x+w/2,y);X.moveTo(x+w/2,y-h);X.lineTo(x-w/2,y);X.stroke();X.globalAlpha=1}};
   if(M.port&&M.ph!=='boom'||M.port&&!M.hit){const p=M.port,s=sc(p.d),y=fy(s),h=wh*s*1.7;X.fillStyle='#0d0930';X.strokeStyle='#8b6cff';X.lineWidth=Math.max(1,3*s);X.fillRect(cx-hw*s,y-h,hw*2*s,h);X.strokeRect(cx-hw*s,y-h,hw*2*s,h);
-   const x=cx+(p.lane-1)*lw*s,yy=y-wh*s*.4,r=lw*s*.3,inw=p.d>=WIN[0]&&p.d<=WIN[1];X.fillStyle='#ff5fa8';X.beginPath();X.arc(x,yy,r,0,6.283);X.fill();X.fillStyle='#fff0f7';X.beginPath();X.arc(x,yy,r*.45,0,6.283);X.fill();
+   const x=cx+(p.lane-1)*lw*s,yy=y-wh*s*.4,r=lw*s*.3,inw=locked();X.fillStyle='#ff5fa8';X.beginPath();X.arc(x,yy,r,0,6.283);X.fill();X.fillStyle='#fff0f7';X.beginPath();X.arc(x,yy,r*.45,0,6.283);X.fill();
    X.strokeStyle=inw?'#7dff9e':'#ffd65e';X.lineWidth=Math.max(2,4*s);const rr=r*(inw?1.5:1.5+2.5*Math.max(0,(p.d-WIN[1])/(1-WIN[1])));X.beginPath();X.arc(x,yy,rr,0,6.283);X.stroke();
-   if(inw){X.fillStyle='#7dff9e';X.textAlign='center';X.font='800 '+Math.round(Math.max(12,30*s))+'px '+MONO;X.fillText('FIRE',x,yy-rr-6)}}
+   X.beginPath();for(const side of [-1,1]){
+    X.moveTo(x+side*(rr+2),yy);X.lineTo(x+side*(rr+8),yy);
+    X.moveTo(x,yy+side*(rr+2));X.lineTo(x,yy+side*(rr+8))
+   }X.stroke()}
   const obs=M.obs.slice().sort((a,b)=>b.d-a.d);for(const o of obs)if(o.d>=0)drawOb(o);
   const sx=cx+(M.lx-1)*lw,sy2=by-alt()*wh*.6,z=lw*.3;X.fillStyle='rgba(0,0,0,.4)';X.beginPath();X.ellipse(sx,by+z*.25,z*(1-.3*alt()),z*.16,0,0,6.283);X.fill();
   if(M.ph==='boom'&&!M.hit&&M.port){const q=1-(M.boomT-1.25)/.45,s=sc(M.port.d),tx=cx+(M.port.lane-1)*lw*s,ty=fy(s)-wh*s*.4;X.fillStyle='#ffffff';for(const e of[-.3,.3]){X.beginPath();X.arc(sx+e*z+(tx-sx-e*z)*q,sy2+(ty-sy2)*q,Math.max(1.5,z*.14*(1-q*.7)),0,6.283);X.fill()}}
@@ -2087,7 +2173,7 @@ Object.defineProperty(MODES,'rift',{value:['Rift Run','Fly the trench. Change la
   if(M.ph==='boom'&&M.hit&&!calm){X.fillStyle='rgba(255,255,255,'+Math.max(0,(M.boomT-.85)/.4*.8)+')';X.fillRect(a0,t0,M.aw,M.ah)}
   X.restore();X.strokeStyle='#59e0ff';X.lineWidth=2;X.globalAlpha=.75;X.strokeRect(a0,t0,M.aw,M.ah);X.globalAlpha=1;
   // progress to the port along the arena's top edge: no text on the field
-  if(state==='play'){X.fillStyle='#ffd65e';X.fillRect(a0,t0-3,M.aw*(M.ph==='run'?Math.min(1,M.run/T_RUN):1),4)}}
+  if(state==='play'){instruments();X.fillStyle='#ffd65e';X.fillRect(a0,t0-3,M.aw*(M.ph==='run'?Math.min(1,M.run/T_RUN):1),4)}}
  function rHud(){if(state!=='ready'||M.ax==null)return;if(M.W!==W||M.H!==H)refit();const wide=M.aw>M.ah*1.6,low=H<560,f=Math.round(Math.max(12,Math.min(16,u*2.1))),maxW=Math.min(M.aw-24,wide?900:560);X.textAlign='center';X.fillStyle='#e8ecff';X.font='600 '+f+'px '+MONO;
   const lines=[''];for(const w of MODES.rift[1].split(' ')){const t=(lines[lines.length-1]+' '+w).trim();if(X.measureText(t).width>maxW)lines.push(w);else lines[lines.length-1]=t}
   let y=low?M.ay+f*3.2:wide?M.ay+f+14:H*.37+Math.max(96,Math.min(W*.09,76)+58);const bh=(lines.length+1.9)*f*1.35+(low||FX.calm?f*2.4:0)+16;X.fillStyle='rgba(5,6,31,.72)';X.fillRect(W/2-maxW/2-12,y-f-8-(low||FX.calm?f*2.2:0),maxW+24,bh);
@@ -2105,9 +2191,9 @@ Object.defineProperty(MODES,'rift',{value:['Rift Run','Fly the trench. Change la
   startRun=function(){rounds=0;due=false;return r0.apply(null,arguments)};
   useItem=function(k){const ok=mode==='rift'&&k==='bomb'&&state==='play'&&items.bomb>0,r=i0.apply(null,arguments);if(ok){score+=M.obs.filter(o=>!o.done).length;M.obs=[];hud()}return r}}
  for(const b of pad.querySelectorAll('button'))b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();au();if(mode!=='rift')return;if(state==='ready'){tap(Wu/2,50);return}const k=b.dataset.r;if(k==='l')move(-1);else if(k==='r')move(1);else if(k==='u')climb();else fire()});
- addEventListener('keydown',e=>{if(mode!=='rift'||state!=='play'||(e.target&&e.target.tagName==='INPUT'))return;const k=e.key.toLowerCase(),a={arrowleft:'l',a:'l',arrowright:'r',d:'r',arrowup:'u',w:'u',' ':'f',f:'f',enter:'f'}[k];if(!a)return;e.preventDefault();e.stopImmediatePropagation();if(a==='l')move(-1);else if(a==='r')move(1);else if(a==='u')climb();else fire()},true);
- RR_DEBUG.rift=()=>mode==='rift'&&M.ax!=null?{box:[M.ax,M.ay,M.aw,M.ah],hw:geo().hw,cx:geo().cx,ph:M.ph,run:M.run,lane:M.lane,lx:M.lx,alt:alt(),obs:M.obs.map(o=>[o.k,+o.d.toFixed(2),o.lanes]),port:M.port&&{lane:M.port.lane,d:M.port.d},torp:M.torp,rows:M.n}:null;
- RR_DEBUG.riftAuto=v=>{auto=!!v};RR_DEBUG.riftSkip=()=>{if(mode==='rift'){M.run=T_RUN;M.obs=[]}};RR_DEBUG.riftFire=fire}
+ addEventListener('keydown',e=>{if(mode!=='rift'||state!=='play'||(e.target&&e.target.tagName==='INPUT'))return;const k=e.key.toLowerCase(),a={arrowleft:'l',a:'l',arrowright:'r',d:'r',arrowup:'u',w:'u',' ':'f',f:'f',enter:'f'}[k];if(!a)return;e.preventDefault();if(e.repeat&&a==='f')return;e.stopImmediatePropagation();if(a==='l')move(-1);else if(a==='r')move(1);else if(a==='u')climb();else fire()},true);
+ RR_DEBUG.rift=()=>mode==='rift'&&M.ax!=null?{box:[M.ax,M.ay,M.aw,M.ah],hw:geo().hw,cx:geo().cx,ph:M.ph,run:M.run,lane:M.lane,lx:M.lx,alt:alt(),obs:M.obs.map(o=>[o.k,+o.d.toFixed(2),o.lanes]),port:M.port&&{lane:M.port.lane,d:M.port.d},distance:M.distance,mark:M.mark,relays:M.relays,locked:!!locked(),torp:M.torp,rows:M.n}:null;
+ RR_DEBUG.riftAuto=v=>{auto=!!v};RR_DEBUG.riftFire=fire}
 // ==== RIFT END ====
 // ==== UNTIMED BEGIN ==== Since 2026-12-25b no chaos round has a clock. Each one gets harder the longer it lasts (the
 // factors sit next to each mode's own code) and ends on the first hit or lost orb. This block removes the countdown,
@@ -2173,7 +2259,7 @@ let bossOutcome='',bossLite=false,bossPractice=null;
  try{const q=new URLSearchParams(location.search).get('boss');if(q==='a'||q==='b')force=q}catch(e){}
  const due=()=>{for(let i=0;i<2;i++)if(!done[i]&&score>=AT[i])return i;return-1};
  const art=(i,k)=>{const L=LOOKS[i][k];if(!imgs[L.img]){const im=new Image();im.src=L.img;imgs[L.img]=im}return imgs[L.img]};
- function box(){const top=Math.ceil($('hud').getBoundingClientRect().bottom)+2,barTop=$('bar').getBoundingClientRect().top||H-70,bot=Math.floor(Math.min(H-8,barTop-8));return{ax:8,ay:top,aw:W-16,ah:Math.max(120,bot-top)}}
+ function box(){const top=Math.ceil($('hud').getBoundingClientRect().bottom)+2,barTop=$('bar').getBoundingClientRect().top||H-70,bot=Math.floor(Math.min(H-8,barTop-8));return{ax:8,ay:top,aw:W-16,ah:Math.max(86,bot-top-54)}}
  // everything is kept in field shares: x runs from the ship's side (0) to the boss's side (1), y runs across
  function refit(){Object.assign(M,box());M.up=M.aw<M.ah*1.25;M.W=W;M.H=H}
  function init(i){const c=CFG[i],look=LOOKS[i][pick[i]];M={i,c,look,W,H,t:0,ph:'enter',pt:0,sx:SX,txa:SX,y:.5,ty:.5,hull:3,shots:[],blasts:[],cool:0,charge:0,bul:[],drn:[],laser:null,shotT:3.2,laserT:c.laser+2+(practice?0:R(0,4)),drnT:c.drones+2+(practice?0:R(0,4)),fired:0,blasted:0,lastBlast:0,fx:[],rings:[],kick:0,flashT:0,beat:1,sw:0,recoil:0,volley:0,exq:null,
@@ -2314,12 +2400,16 @@ let bossOutcome='',bossLite=false,bossPractice=null;
   {const hg=X.createRadialGradient(sx,sy,0,sx,sy,r*2.4);hg.addColorStop(0,'rgba(125,252,255,.34)');hg.addColorStop(1,'rgba(125,252,255,0)');X.fillStyle=hg;X.beginPath();X.arc(sx,sy,r*2.4,0,6.283);X.fill()}   // a soft light under the ship, so it is easy to find
   if(shipVis()){const z=Math.max(.7,r*2.6/(7.6*u)),bank=(M.lean||0)*.3;X.save();X.translate(sx,sy);X.scale(z,z);drawShip(0,0,M.up?-1.571+bank:bank);X.restore()}
   for(let i=0;i<3;i++){const x=a0+M.aw/2-16+i*16,y=t0+M.ah-9;X.fillStyle=i<M.hull?'#7dfcff':'rgba(125,252,255,.18)';X.beginPath();X.moveTo(x,y-7);X.lineTo(x+6,y+5);X.lineTo(x-6,y+5);X.closePath();X.fill()}
-  // touch controls: the stick appears under the left thumb; the right side fires. Faint markers show where.
-  if(state==='play'&&M.ph!=='award'&&matchMedia('(pointer:coarse)').matches){X.lineWidth=2;
-   if(stick.id!=null){X.globalAlpha=.55;X.strokeStyle='#7dfcff';X.beginPath();X.arc(stick.ox,stick.oy,REACH+10,0,6.283);X.stroke();X.fillStyle='rgba(125,252,255,.5)';X.beginPath();X.arc(stick.ox+stick.dx,stick.oy+stick.dy,22,0,6.283);X.fill()}
-   else{const jx=a0+62,jy=t0+M.ah-70;X.globalAlpha=.3;X.strokeStyle='#7dfcff';X.beginPath();X.arc(jx,jy,REACH,0,6.283);X.stroke();X.beginPath();X.arc(jx,jy,18,0,6.283);X.stroke();X.fillStyle='#7dfcff';X.font='700 11px '+MONO;X.textAlign='center';X.fillText('MOVE',jx,jy+REACH+14)}
-   {const fx2=a0+M.aw-62,fy=t0+M.ah-70,hot=fireId!=null;X.globalAlpha=hot?.7:.3;X.strokeStyle='#ff7ab8';X.fillStyle=hot?'rgba(255,122,184,.3)':'rgba(255,122,184,.08)';X.beginPath();X.arc(fx2,fy,REACH-4,0,6.283);X.fill();X.stroke();X.fillStyle='#ff7ab8';X.font='700 12px '+MONO;X.textAlign='center';X.fillText('FIRE',fx2,fy+4);X.fillText('hold = blast',fx2,fy+REACH+12)}X.globalAlpha=1}
   X.restore();X.strokeStyle=cl[0];X.lineWidth=2;X.globalAlpha=.8;X.strokeRect(a0,t0,M.aw,M.ah);X.globalAlpha=1;
+  if(state==='play'&&M.ph!=='award'&&matchMedia('(pointer:coarse)').matches){
+   X.save();X.font='bold 12px '+MONO;X.textAlign='center';X.textBaseline='middle';
+   for(const side of [0,1]){
+    const x=W*(side?.75:.25),y=t0+M.ah+29,w=Math.min(W*.44,206);
+    X.fillStyle=(side?fireId:stick.id)!=null?'#273260':'#10142f';X.fillRect(x-w/2,y-21,w,42);
+    X.strokeStyle=X.fillStyle=side?'#ff95bd':'#82efff';X.strokeRect(x-w/2,y-21,w,42);
+    X.fillText(side?'FIRE · HOLD':'✥ DRAG',x,y,w-8)
+   }X.restore()
+  }
   if(state==='play'&&M.ph!=='leave'){X.fillStyle='rgba(255,255,255,.16)';X.fillRect(a0,t0-3,M.aw,4);X.fillStyle=open()?'#ffffff':cl[0];X.fillRect(a0,t0-3,M.aw*Math.max(0,total()/full()),4)}}
  function bHud(){if(state!=='ready'||M.ax==null)return;const f=Math.round(Math.max(12,Math.min(16,u*2.1))),maxW=Math.min(M.aw*(M.up?.9:.56)-24,560),low=H<560,cx=M.up?W/2:M.ax+M.aw*.31;X.textAlign='center';X.font='600 '+f+'px '+MONO;
   const lines=[''];for(const w of MODES.boss[1].split(' ')){const t=(lines[lines.length-1]+' '+w).trim();if(X.measureText(t).width>maxW)lines.push(w);else lines[lines.length-1]=t}
@@ -2428,12 +2518,12 @@ var practice=null;   // `var` on purpose: blocks earlier in this script read it 
  const KEEP=['best','life','seen','got','miss','runn','hints'];   // saved progress; sound switches and the pilot name stay the player's to change
  const snap=()=>{const o={};for(const k of KEEP){try{o[k]=localStorage.getItem('voyage_'+k)}catch(e){o[k]=null}}return o};
  const putBack=o=>{for(const k of KEEP){try{if(localStorage.getItem('voyage_'+k)!==o[k]){if(o[k]==null)localStorage.removeItem('voyage_'+k);else localStorage.setItem('voyage_'+k,o[k])}}catch(e){}}};
- const WHY={hit:'you got hit','orb lost':'orb lost','point lost':'pong point lost',invaded:'the invaders landed',cleared:'cleared','port missed':'port missed'};
+ const WHY={hit:'you got hit','orb lost':'orb lost','point lost':'pong point lost',invaded:'the invaders landed',cleared:'cleared','port missed':'core missed — fire on green','relay missed':'relay missed — align and fire on green','ammo depleted':'two misses — only one spare torpedo'};
  const pts=n=>n+(n===1?' point':' points');
  let last='',opener=null;
  // ---- the menu
  const pc=document.createElement('div');pc.className='ov';pc.id='pracc';
- let h='<div class="card" role="dialog" aria-labelledby="prtitle"><div class="eyebrow">No points · nothing saved</div><h2 id="prtitle">Practice <button id="extra" class="link" type="button">Voyage 4 ▸</button></h2><p class="small" id="prnote" aria-live="polite"></p><h3>Chaos rounds</h3><div class="prgrid">';
+ let h='<div class="card" role="dialog" aria-labelledby="prtitle"><div class="eyebrow">No points · nothing saved</div><h2 id="prtitle">Practice <button id="extra" class="link" type="button">Challenges ▸</button></h2><p class="small" id="prnote" aria-live="polite"></p><h3>Chaos rounds</h3><div class="prgrid">';
  for(const m of ROUNDS)h+='<button type="button" data-p="'+m+'"'+(m==='retro'?' class="wide"':'')+'><b>'+MODES[m][0]+'</b>'+(m==='retro'?'<span>the 50-point special level</span>':'')+'</button>';
  h+='</div>';
  if(bossPractice){h+='<h3>Bosses</h3><div class="prgrid">';bossPractice.names.forEach((n,i)=>{for(const k of['a','b'])h+='<button type="button" data-p="boss'+i+k+'"><b>'+n+'</b><span>'+bossPractice.styles[k]+'</span></button>'});h+='</div>'}
@@ -2444,7 +2534,7 @@ var practice=null;   // `var` on purpose: blocks earlier in this script read it 
   const b=document.createElement('button');b.type='button';b.textContent=MODES[id][0];b.onclick=()=>start(id);more.appendChild(b)
  }
  $('prback').before(more);more.style.display='none';
- $('extra').onclick=()=>{const on=more.style.display==='none';more.style.display=on?'grid':'none';classic.forEach(e=>e.style.display=on?'none':'');$('extra').textContent=on?'Classic ▸':'Voyage 4 ▸'};
+ $('extra').onclick=()=>{const on=more.style.display==='none';more.style.display=on?'grid':'none';classic.forEach(e=>e.style.display=on?'none':'');$('extra').textContent=on?'Classic ▸':'Challenges ▸'};
  const DEF='Pick one. It starts straight away.';
  function openMenu(text){$('prnote').textContent=text||DEF;for(const b of pc.querySelectorAll('[data-p]'))b.classList.toggle('last',b.dataset.p===last);if(bossPractice)bossPractice.preload();pc.classList.add('on');pc.scrollTop=0;
   setTimeout(()=>{const b=pc.querySelector('.last')||pc.querySelector('[data-p]');if(b&&pc.classList.contains('on'))b.focus({preventScroll:true})},60)}
@@ -2482,14 +2572,23 @@ var practice=null;   // `var` on purpose: blocks earlier in this script read it 
  RR_DEBUG.practice=()=>({on:!!practice,id:practice?practice.id:'',name:practice?practice.name:'',menu:pc.classList.contains('on'),note:$('prnote').textContent,last,kit:KIT,rounds:ROUNDS.slice()})}
 // ==== PRACTICE END ====
 
-
 // Presentation only. Keep this bridge after all shipping UI and log wrappers.
 const arcade = createArcade(X, () => ({
  state, mode, W, H, u, tick, P, palI, flightT, level, period:LEVEL_SECONDS, ot:overtime()>0,
  qMode, qAct, score, best, lives, starN, shieldT, slowT, toastMsg, toastT, flame,
  pos:shipPos, stars, fx:FX.on, calm:FX.calm, warp:FX.warp, scroll:FX.scroll, bank:QS.length, run:LOG.runs[LOG.runs.length-1]
 }));
-let last=0;function loop(t){const dt=Math.min(.033,Math.max(0,(t-last)/1000));last=t;if(fit()){update(dt);FX.tick(dt);LOG.tick();BOMB.step(dt);arcade.sync();draw();FX.render()}requestAnimationFrame(loop)}
+let deckKey='';
+function cockpit(){
+ const key=[W,H,mode,$('bar').classList.contains('on')].join(':');
+ if(key===deckKey)return;deckKey=key;
+ const legacy=!['rift','trail','boss'].includes(mode)&&$('bar').classList.contains('on');
+ const bottom=mode==='hop'?$('pad'):$('bar');
+ const edge=bottom.getBoundingClientRect().top||$('bar').getBoundingClientRect().top;
+ document.body.classList.toggle('insetFlight',legacy);
+ document.body.style.setProperty('--sky',Math.floor((edge-8)*.94)+'px');
+}
+let last=0;function loop(t){const dt=Math.min(.033,Math.max(0,(t-last)/1000));last=t;if(fit()){update(dt);FX.tick(dt);LOG.tick();BOMB.step(dt);arcade.sync();cockpit();draw();FX.render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);hud();
 }
 </script>

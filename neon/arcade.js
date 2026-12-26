@@ -39,7 +39,7 @@ function createArcade(ctx, read) {
     <p>Fly with your reflexes. Survive with your brain.</p></div>
     <div class="hangar" aria-hidden="true"><div class="craft"><i></i><i></i><img alt="" src="neon/vector.webp"></div></div>`;
   pilot.querySelector('span').innerHTML=icon(glyph.pilot)+'Pilot';
-  $('go').innerHTML='Launch · Voyage v1 '+icon(glyph.arrow);
+  $('go').innerHTML='Launch · Voyage v'+document.querySelector('meta[name=application-version]').content+' '+icon(glyph.arrow);
   $('go').insertAdjacentHTML('afterend','<button id="how">'+icon(glyph.help)+' How to play</button>');
   $('how').onclick=()=>{help.showModal();help.scrollTop=0};
   $('title').insertAdjacentHTML('afterbegin','<div id="record">'+icon(glyph.trophy)+' Personal best <b></b></div>');

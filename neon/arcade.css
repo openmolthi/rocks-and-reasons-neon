@@ -157,3 +157,25 @@ body[data-mode=hop][data-phase=play] #pad,body[data-mode=hop][data-phase=ready] 
 @media(max-height:530px){#pad{grid-template:repeat(3,44px)/repeat(3,44px);gap:3px}}
 @media(max-width:360px){#protocol{font-size:16px}#bar{gap:4px}#bar button{min-width:58px}#sector{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Cockpit: identical gameplay coordinates on both render layers. */
+.insetFlight #c,.insetFlight #gl{height:var(--sky)!important}
+body[data-mode=hop] #pad{grid-template:46px/repeat(4, min(21vw,64px));bottom:calc(env(safe-area-inset-bottom) + 99px);right:50%;transform:translateX(50%);gap:6px}
+body[data-mode=hop] #pad button[data-d]{grid-area:auto}
+#pad [data-d=l]{order:1}#pad [data-d=u]{order:2}#pad [data-d=d]{order:3}#pad [data-d=r]{order:4}
+@media(max-height:530px),(max-width:600px){body[data-mode=hop] #pad{bottom:calc(env(safe-area-inset-bottom) + 77px)}}
+body #hint{bottom:calc(env(safe-area-inset-bottom) + 84px);font-size:12px;padding:4px 8px;pointer-events:none}
+body[data-mode]:not([data-mode=""]) #hint{display:none}
+#steer6{position:fixed;display:none;z-index:3;inset-inline:calc(50% - min(45vw,190px));justify-content:space-between;pointer-events:none}
+body[data-mode=trail][data-phase=play] #steer6{display:flex}
+#steer6 button{color:#8afaff;background:#101637;border:1px solid #59e0ff;border-radius:12px;width:min(19vw,76px);height:var(--bh);font:700 26px system-ui;pointer-events:auto;touch-action:none}
+body #tboost{width:min(42vw,148px)}
+
+body[data-phase=play] #banner{display:none}
+body[data-phase=play].insetFlight #quip{font-size:10px;margin-top:10px}
+body[data-phase=play] #shout{top:calc(env(safe-area-inset-top) + 48px);font-size:14px}
+body[data-phase=play][data-mode]:not([data-mode=""]) #shout{display:none}
+body.insetFlight #hint{top:calc(var(--sky) + 1px);bottom:auto;max-width:98vw;font-size:11px;line-height:1.1;padding:2px 6px}
+@media(max-height:530px){body.insetFlight #hint{font-size:10px;padding:1px 4px}}
+@media(max-width:355px){body #go{font-size:18px}}
+#rfire.hot{animation:none!important}
