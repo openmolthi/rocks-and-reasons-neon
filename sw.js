@@ -1,6 +1,6 @@
 // Rocks and Reasons service worker: keeps the whole game available offline.
 // Bump VERSION whenever any cached file changes, so phones pick up the new build.
-const VERSION = 'voyage-2026-12-26-v6.1.1';
+const VERSION = 'voyage-2026-12-26-v6.1.2';
 const FILES = [
   './',
   './index.html',

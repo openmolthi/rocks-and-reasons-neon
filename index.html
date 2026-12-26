@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="application-version" content="6.1.1">
+<meta name="application-version" content="6.1.2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -149,7 +149,7 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 <div class="rule"><i>5</i><span>Now and then a chaos mode takes over for 18 seconds: shoot rocks, break bricks, hop lanes or slash mites.</span></div>
 <div class="rule"><i>6</i><span>Fly through buoys: <b>?</b> asks a question, <b>★</b> drops an extra, the prism repaints space. Scrape past a rock for a close-shave point.</span></div>
 <button class="big" id="go">Launch</button>
-<label class="small">Voyage 6.1.1 · <input type="checkbox" id="radioOn"> Ship computer reactions</label>
+<label class="small">Voyage 6.1.2 · <input type="checkbox" id="radioOn"> Ship computer reactions</label>
 <p class="small" id="tstats"></p>
 <p class="small">Works in airplane mode. In Safari, tap Share, then Add to Home Screen, and open it once while online.</p>
 </div></div>
@@ -1230,7 +1230,7 @@ window.RR_DEBUG={get s(){return{y:ship.y,vy:ship.vy,state,score,mode,fx:FX.on,gl
 // --- Event log: one case per run, one event per thing that happened. No device identifiers are recorded, only a
 // random run id, play data, the screen size and the player name if one was typed in. Stored on this device only.
 const LOG=(()=>{
- const VERSION='voyage-6.1.1',KEY='voyage_log',MAX_RUNS=80,MAX_EVENTS=2500;
+ const VERSION='voyage-6.1.2',KEY='voyage_log',MAX_RUNS=80,MAX_EVENTS=2500;
  let runs=[];try{runs=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){}
  let cur=null,lastTap=0,lastGate=0,gateTaps=0,asked=0,qCtx=null,lastOk=null,chaos=null,quitFlag=false;
  const n1=v=>Math.round(v*10)/10,alt=()=>n1(100-ship.y);
@@ -1895,11 +1895,11 @@ const PLUS=(()=>{
  return{}})();
 // ==== PLUS END ====
 // ==== TRAIL BEGIN ==== Chaos round "Trail Racer": light-trail duel on a grid. Every ship leaves a solid trail; running
-// Swipe in screen directions, or use adaptive arrows. Hold BOOST for speed.
+// Swipe in a screen direction, or tap one of four fixed arrows (the Lane Hop pad). Hold BOOST for speed.
 // grid cell per step, however fast, so a boosted ship cannot skip over a trail or the wall. Source: src/trail.js. Own random generator; never calls Math.random, so the
 // rotation and random sequence of the other chaos rounds stay as they were. Untimed since 2026-12-25a: it ends on the first hit; the field filling with trails is the limit. It comes up as the 2nd chaos round of a
 // run and every 5th after that; ?chaos=trail makes it the first one.
-Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a trail. Swipe in any direction or tap an arrow. No reversing. Hold BOOST to speed up for a moment. No clock: the round lasts until you touch a trail or the wall. A rival that crashes: +5.'],enumerable:false,writable:true});
+Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a trail. Swipe or tap an arrow to steer that way. No reversing. Hold BOOST to speed up for a moment. No clock: the round lasts until you touch a trail or the wall. A rival that crashes: +5.'],enumerable:false,writable:true});
 {let sd=((Date.now()^0x51ed270b)>>>0)||7;const rnd=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};
  const DX=[0,1,0,-1],DY=[-1,0,1,0],COL=['#59efff','#ff6188','#ffd65e','#b39bff'];
  let rounds=0,force=false,auto=false,due=false,tapSide=0,tapT=0,btn=false,held=false,heldAt=0,forced=false;const keys={};
@@ -1909,12 +1909,13 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
  const run=(x,y,d,max)=>{let n=0;while(n<max&&free(x+DX[d]*(n+1),y+DY[d]*(n+1)))n++;return n};
  function craft(id,x,y,d){const c={id,x,y,px:x,py:y,d,path:[[x,y]],q:[]};M.grid[y*M.cols+x]=id;return c}
  // the space between HUD and item bar, and where the boost button goes
- function box(){const top=Math.ceil($('hud').getBoundingClientRect().bottom)+2,barTop=$('bar').getBoundingClientRect().top||H-70,bot=Math.floor(Math.min(H-8,barTop-8));
-  const aw=W-16,bs=H<560?44:50,ah=Math.max(80,bot-top-bs-20);
-  steer.style.top=bbtn.style.top=(bot-bs)+'px';steer.style.setProperty('--bh',bs+'px');bbtn.style.height=bs+'px';return{top,aw,ah}}
+ // the fixed pad and BOOST share one row above the item bar (CSS in neon/arcade.css); the arena ends above it
+ const padTop=()=>{const r=$('pad').getBoundingClientRect();return r.height?Math.round(r.top):0};
+ function box(){const top=Math.ceil($('hud').getBoundingClientRect().bottom)+2,barTop=$('bar').getBoundingClientRect().top||H-70,pt=padTop()||H-(H<=530||W<=600?77:99)-46,bot=Math.floor(Math.min(H-8,barTop-8,pt-8));
+  const aw=W-16,ah=Math.max(80,bot-top-4);return{top,aw,ah}}
  // The screen changed size mid-round (a phone browser's toolbar sliding in or out, or a rotation): keep the round and
  // its grid exactly as they are and only fit the same grid into the new space. Never restart the round for this.
- function refit(){const{top,aw,ah}=box();M.c=Math.min(aw/M.cols,ah/M.rows,16);M.ax=(W-M.cols*M.c)/2;M.ay=top+(ah-M.rows*M.c)/2;M.W=W;M.H=H}
+ function refit(){M.pk=padTop();const{top,aw,ah}=box();M.c=Math.min(aw/M.cols,ah/M.rows,16);M.ax=(W-M.cols*M.c)/2;M.ay=top+(ah-M.rows*M.c)/2;M.W=W;M.H=H}
  function init(){const{top,aw,ah}=box(),c=Math.max(9,Math.min(16,Math.sqrt(aw*ah)/36)),cols=Math.floor(aw/c),rows=Math.floor(ah/c);btn=held=forced=false;for(const k in keys)delete keys[k];
   M={t:0,W,H,c,cols,rows,ax:(W-cols*c)/2,ay:top+(ah-rows*c)/2,grid:new Uint8Array(cols*rows),acc:0,pts:0,spawn:7,riv:[],dead:false,b:0,e:1,lock:false,steps:0};
   const wide=cols>rows;M.p=wide?craft(1,3,rows>>1,1):craft(1,cols>>1,rows-4,0);
@@ -1936,7 +1937,7 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
    // shielded: slide along a wall, pass through trails
    if(nx<0||ny<0||nx>=M.cols||ny>=M.rows){const l=(c.d+3)%4,r=(c.d+1)%4;c.d=run(c.x,c.y,l,9)>=run(c.x,c.y,r,9)?l:r;nx=c.x+DX[c.d];ny=c.y+DY[c.d];if(nx<0||ny<0||nx>=M.cols||ny>=M.rows){c.px=c.x;c.py=c.y;return true}}}
   if(c.d!==d0)c.path.push([c.x,c.y]);c.px=c.x;c.py=c.y;c.x=nx;c.y=ny;if(!M.grid[ny*M.cols+nx])M.grid[ny*M.cols+nx]=c.id;return true}
- function tUpdate(dt){if(M.W!==W||M.H!==H||!M.t)refit();
+ function tUpdate(dt){if(M.W!==W||M.H!==H||!M.t||(padTop()&&padTop()!==M.pk))refit();
   M.t+=dt;modeT=MDUR;if(tapT>0)tapT-=dt;const f=slowF(); // no clock: the round lasts until the ship hits something
   M.pts+=dt*f;if(M.pts>=3){M.pts-=3;addScore(1)}
   const cap=M.t>30?3:2;M.spawn-=dt;if(M.spawn<=0&&M.riv.length<cap){spawn();M.spawn=M.riv.length<cap?1:4}
@@ -1956,7 +1957,7 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
  function dart(x,y,d,col){const s=M.c*1.15;X.save();X.translate(x,y);X.rotate(d*Math.PI/2);X.fillStyle=col;X.strokeStyle='#ffffff';X.lineWidth=Math.max(1,s*.08);
   X.beginPath();X.moveTo(0,-s);X.lineTo(s*.34,-s*.1);X.lineTo(s*.85,s*.55);X.lineTo(s*.3,s*.38);X.lineTo(0,s*.62);X.lineTo(-s*.3,s*.38);X.lineTo(-s*.85,s*.55);X.lineTo(-s*.34,-s*.1);X.closePath();X.fill();X.stroke();
   X.fillStyle='#0a0d2e';X.beginPath();X.ellipse(0,-s*.28,s*.13,s*.26,0,0,6.283);X.fill();X.restore()}
- function tDraw(){if(!M.grid)return;arrows();const w=M.cols*M.c,h=M.rows*M.c,k=state==='play'?Math.min(1,M.acc):1,kr=state==='play'?Math.min(1,M.racc||0):1,play=state==='play';
+ function tDraw(){if(!M.grid)return;const w=M.cols*M.c,h=M.rows*M.c,k=state==='play'?Math.min(1,M.acc):1,kr=state==='play'?Math.min(1,M.racc||0):1,play=state==='play';
   X.fillStyle='rgba(6,10,40,.5)';X.fillRect(M.ax,M.ay,w,h);
   X.strokeStyle='rgba(120,160,255,.09)';X.lineWidth=1;X.beginPath();for(let i=4;i<M.cols;i+=4){X.moveTo(M.ax+i*M.c,M.ay);X.lineTo(M.ax+i*M.c,M.ay+h)}for(let j=4;j<M.rows;j+=4){X.moveTo(M.ax,M.ay+j*M.c);X.lineTo(M.ax+w,M.ay+j*M.c)}X.stroke();
   X.strokeStyle='#59e0ff';X.lineWidth=2;X.globalAlpha=.75;X.strokeRect(M.ax,M.ay,w,h);X.globalAlpha=1;
@@ -1964,20 +1965,18 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
   if(play){let n=0;for(let i=0;i<M.grid.length;i++)if(M.grid[i])n++;X.fillStyle='#ffd65e';X.fillRect(M.ax,M.ay-3,w*Math.min(1,n/(M.grid.length*.6)),4)}
   for(const r of M.riv){const[x,y]=trail(r,kr,COL[r.id-1]);dart(x,y,r.d,COL[r.id-1])}
   const[x,y]=trail(M.p,k,COL[0]);if(M.b>.1&&!FX.calm){const g=X.createRadialGradient(x,y,0,x,y,M.c*2.4);g.addColorStop(0,'rgba(255,255,255,'+(.75*M.b)+')');g.addColorStop(.4,'rgba(89,239,255,'+(.4*M.b)+')');g.addColorStop(1,'rgba(89,239,255,0)');X.fillStyle=g;X.beginPath();X.arc(x,y,M.c*2.4,0,6.283);X.fill()}if(shipVis()){const s=M.c*2.6/(7.6*u);X.save();X.translate(x,y);X.scale(s,s);drawShip(0,0,(M.p.d-1)*Math.PI/2);X.restore()}}
- const steer=document.createElement('div');steer.id='steer6';steer.innerHTML='<button></button><button></button>';document.body.append(steer);
- function arrows(){
-  const dirs=M.p.d%2?[0,2]:[3,1];
-  [...steer.children].forEach((b,i)=>{const d=dirs[i];if(b.dataset.dir===String(d))return;
-   b.dataset.dir=d;b.textContent='↑→↓←'[d];b.setAttribute('aria-label',['Up','Right','Down','Left'][d])})
- }
+ // Steering: one scheme. A screen direction (swipe, the fixed arrow pad, or a key) turns toward it; the opposite direction
+ // and the current one are ignored, so a reversal can never happen. Turns already queued count towards the heading.
  function compass(d){
-  if(mode!=='trail'||state!=='play'||M.p.q.length)return;
-  const delta=(d-M.p.d+4)%4;if(delta===1||delta===3)turn(delta===1?1:-1)
+  if(mode!=='trail'||state!=='play')return;
+  const t=(d-M.p.q.reduce((a,q)=>(a+q+4)%4,M.p.d)+4)%4;if(t===1)turn(1);else if(t===3)turn(-1)
  }
- for(const b of steer.children){
-  b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();compass(+b.dataset.dir)};
-  b.onclick=e=>{if(e.detail===0)compass(+b.dataset.dir)}
+ const PADDIR={u:0,r:1,d:2,l:3},HOPLAB={u:'Hop up',l:'Slide left',r:'Slide right',d:'Step back'},TRLAB={u:'Steer up',l:'Steer left',r:'Steer right',d:'Steer down'};
+ for(const b of document.querySelectorAll('#pad button[data-d]')){
+  b.addEventListener('pointerdown',e=>{if(mode==='trail'){e.preventDefault();compass(PADDIR[b.dataset.d])}});
+  b.addEventListener('click',e=>{if(mode==='trail'&&e.detail===0)compass(PADDIR[b.dataset.d])})
  }
+ const padLabels=()=>{const t=mode==='trail',g=$('pad');g.setAttribute('aria-label',t?'Trail Racer steering':'Lane hop controls');for(const b of g.querySelectorAll('button[data-d]'))b.setAttribute('aria-label',(t?TRLAB:HOPLAB)[b.dataset.d])};
  let swipe=null;
  C.addEventListener('pointerdown',e=>{
   if(mode!=='trail'||state!=='play'||!e.isPrimary)return;
@@ -1995,10 +1994,10 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
  const turn=t=>{if(mode!=='trail'||state!=='play')return;if(M.p.q.length<2)M.p.q.push(t);tapSide=t;tapT=.18;tone(t<0?520:660,.05,'triangle',.06)};
  {const s0=startChaos,u0=updateMode,d0=drawMode,h0=drawModeHud,t0=modeTap,p0=shipPos,r0=startRun,i0=useItem;
   startChaos=function(){rounds++;const retro=!retroDone&&score>=RETRO_AT;if(rounds%5===(swapRace?3:2))due=true;if(!retro&&(force||due)){force=due=false;modeOrder.push('trail')}
-   const r=s0();if(mode==='trail'){init();readyMsg=''}return r};
+   const r=s0();if(mode==='trail'){init();readyMsg=''}padLabels();return r};
   updateMode=function(dt){return mode==='trail'?tUpdate(dt):u0(dt)};
   drawMode=function(){return mode==='trail'?tDraw():d0()};
-  drawModeHud=function(){if(mode!=='trail')return h0();if(state!=='ready'||!M.grid)return;if(M.W!==W||M.H!==H)refit();
+  drawModeHud=function(){if(mode!=='trail')return h0();if(state!=='ready'||!M.grid)return;if(M.W!==W||M.H!==H||(padTop()&&padTop()!==M.pk))refit();
    // own start text: the sweeping banner is the title, the instructions sit clear of it (no stacked text on the field)
    const wide=M.cols>M.rows,f=Math.round(Math.max(12,Math.min(16,u*2.1))),low=wide&&H<560,maxW=Math.min(M.cols*M.c-24,wide?900:560);X.textAlign='center';X.fillStyle='#e8ecff';X.font='600 '+f+'px '+MONO;
    const lines=[''];for(const w of MODES.trail[1].split(' ')){const t=(lines[lines.length-1]+' '+w).trim();if(X.measureText(t).width>maxW)lines.push(w);else lines[lines.length-1]=t}
@@ -2010,10 +2009,10 @@ Object.defineProperty(MODES,'trail',{value:['Trail Racer','Every ship leaves a t
   startRun=function(){rounds=0;due=false;return r0.apply(null,arguments)};
   useItem=function(k){const ok=mode==='trail'&&k==='bomb'&&state==='play'&&items.bomb>0,r=i0.apply(null,arguments);
    if(ok){for(const c of M.riv){const[x,y]=px(c,1);burst(x/u,y/u,14,COL[c.id-1]);score+=2}M.riv=[];M.grid.fill(0);M.p.path=[[M.p.x,M.p.y]];M.grid[M.p.y*M.cols+M.p.x]=1;M.spawn=3;hud()}return r}}
- // keys: arrows steer by compass direction, A and D turn left and right
- addEventListener('keydown',e=>{if(mode!=='trail'||state!=='play'||(e.target&&e.target.tagName==='INPUT'))return;const k=e.key.toLowerCase(),abs={arrowup:0,arrowright:1,arrowdown:2,arrowleft:3}[k];
-  if(abs!=null||k==='a'||k==='d'||k===' '||k==='w'||k==='s'){e.preventDefault();e.stopImmediatePropagation()}
-  if(abs!=null){const d=M.p.q.reduce((a,t)=>(a+t+4)%4,M.p.d),t=(abs-d+4)%4;if(t===1)turn(1);else if(t===3)turn(-1);else if(t===0)keys[k]=true}else if(k==='a')turn(-1);else if(k==='d')turn(1);else if(k==='w')keys.w=true},true);
+ // keys: arrows and W A S D steer by compass direction; pressing the heading again boosts; Space boosts
+ addEventListener('keydown',e=>{if(mode!=='trail'||state!=='play'||(e.target&&e.target.tagName==='INPUT'))return;const k=e.key.toLowerCase(),abs={arrowup:0,arrowright:1,arrowdown:2,arrowleft:3,w:0,d:1,s:2,a:3}[k];
+  if(abs!=null||k===' '){e.preventDefault();e.stopImmediatePropagation()}
+  if(abs!=null){const d=M.p.q.reduce((a,t)=>(a+t+4)%4,M.p.d),t=(abs-d+4)%4;if(t===1)turn(1);else if(t===3)turn(-1);else if(t===0)keys[k]=true}else if(k===' ')keys[' ']=true},true);
  addEventListener('keyup',e=>{delete keys[e.key.toLowerCase()]});addEventListener('blur',()=>{for(const k in keys)delete keys[k];btn=held=false});
  C.addEventListener('pointerdown',()=>{held=true;heldAt=performance.now()});for(const ev of['pointerup','pointercancel','pointerleave'])C.addEventListener(ev,()=>{held=false});
  bbtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();au();if(mode!=='trail')return;if(state==='ready'){tap(Wu/2,50);return}btn=true;try{bbtn.setPointerCapture(e.pointerId)}catch(x){}});for(const ev of['pointerup','pointercancel','lostpointercapture'])bbtn.addEventListener(ev,()=>{btn=false});bbtn.addEventListener('contextmenu',e=>e.preventDefault());

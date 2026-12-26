@@ -166,10 +166,12 @@ body[data-mode=hop] #pad button[data-d]{grid-area:auto}
 @media(max-height:530px),(max-width:600px){body[data-mode=hop] #pad{bottom:calc(env(safe-area-inset-bottom) + 77px)}}
 body #hint{bottom:calc(env(safe-area-inset-bottom) + 84px);font-size:12px;padding:4px 8px;pointer-events:none}
 body[data-mode]:not([data-mode=""]) #hint{display:none}
-#steer6{position:fixed;display:none;z-index:3;inset-inline:calc(50% - min(45vw,190px));justify-content:space-between;pointer-events:none}
-body[data-mode=trail][data-phase=play] #steer6{display:flex}
-#steer6 button{color:#8afaff;background:#101637;border:1px solid #59e0ff;border-radius:12px;width:min(19vw,76px);height:var(--bh);font:700 26px system-ui;pointer-events:auto;touch-action:none}
-body #tboost{width:min(42vw,148px)}
+/* Trail Racer: the Lane Hop pad, fixed (up, left, right, down), with BOOST on the left of the same row above the item bar */
+body[data-mode=trail][data-phase=play] #pad,body[data-mode=trail][data-phase=ready] #pad{display:grid}
+body[data-mode=trail] #pad{grid-template:46px/repeat(4,min(16vw,58px));gap:5px;left:auto;right:calc(env(safe-area-inset-right) + 10px);transform:none;bottom:calc(env(safe-area-inset-bottom) + 99px)}
+body[data-mode=trail] #pad button[data-d]{grid-area:auto}
+body[data-mode=trail] #tboost{top:auto!important;transform:none;left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 99px);height:46px;width:calc(100vw - 4*min(16vw,58px) - 15px - 34px);max-width:150px}
+@media(max-height:530px),(max-width:600px){body[data-mode=trail] #pad,body[data-mode=trail] #tboost{bottom:calc(env(safe-area-inset-bottom) + 77px)}}
 
 body[data-phase=play] #banner{display:none}
 body[data-phase=play].insetFlight #quip{font-size:10px;margin-top:10px}
